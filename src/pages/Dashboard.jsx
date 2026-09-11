@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-
 import {
   AlertTriangle,
   MapPin,
@@ -27,7 +26,6 @@ import responderData from "../data/responders.json";
 import { detectAccident } from "../logic/crashDetection";
 import { assessSeverity } from "../logic/severityEngine";
 import { findBestHospital } from "../logic/hospitalMatcher";
-
 import {
   getEscalationFlow,
   findNearestAvailableResponder
@@ -47,9 +45,7 @@ function Dashboard() {
       return null;
     } catch (error) {
       console.error("Unable to load saved incident:", error);
-
       localStorage.removeItem("lifelink_incident");
-
       return null;
     }
   });
@@ -58,7 +54,9 @@ function Dashboard() {
 
   const [victimStatuses, setVictimStatuses] = useState(() => {
     try {
-      const savedStatus = localStorage.getItem("lifelink_victim_status");
+      const savedStatus = localStorage.getItem(
+        "lifelink_victim_status"
+      );
 
       if (!savedStatus) {
         return {};
@@ -70,22 +68,34 @@ function Dashboard() {
         return parsedStatus;
       }
 
-      return { 1: parsedStatus };
+      return {
+        1: parsedStatus
+      };
     } catch (error) {
-      const legacyStatus = localStorage.getItem("lifelink_victim_status");
-      return legacyStatus ? { 1: legacyStatus } : {};
+      console.error("Unable to load victim status:", error);
+
+      const legacyStatus = localStorage.getItem(
+        "lifelink_victim_status"
+      );
+
+      return legacyStatus
+        ? { 1: legacyStatus }
+        : {};
     }
   });
 
   const [error, setError] = useState("");
 
+  /*
+   * Prevents rapid double submission.
+   */
   const processingRef = useRef(false);
 
   /*
-   * Open the incoming signal confirmation modal.
+   * Open the simulated incoming signal modal.
    */
   const handleSimulateSignal = () => {
-    if (loading) {
+    if (loading || processingRef.current) {
       return;
     }
 
@@ -94,7 +104,7 @@ function Dashboard() {
   };
 
   /*
-   * Process the simulated accident signal.
+   * Validate and process the simulated accident signal.
    */
   const handleConfirmSignal = () => {
     if (loading || processingRef.current) {
@@ -102,6 +112,7 @@ function Dashboard() {
     }
 
     processingRef.current = true;
+
     setError("");
     setLoading(true);
     setShowModal(false);
@@ -109,14 +120,16 @@ function Dashboard() {
     setTimeout(() => {
       try {
         if (!incidentData || incidentData.length === 0) {
-          throw new Error("No incident signal data is available.");
+          throw new Error(
+            "No incident signal data is available."
+          );
         }
 
         const signals = incidentData[0];
 
         /*
-         * STEP 1:
-         * Validate incoming accident signals.
+         * STEP 1
+         * Validate incoming signals.
          */
         const detectionResult = detectAccident(signals);
 
@@ -127,19 +140,14 @@ function Dashboard() {
         }
 
         /*
-         * STEP 2:
-         * Assess incident severity.
+         * STEP 2
+         * Assess severity using rule-based logic.
          */
         const severityResult = assessSeverity(signals);
 
         /*
-         * STEP 3:
-         * Match hospital using:
-         * - accident location
-         * - severity
-         * - trauma capability
-         * - availability
-         * - distance
+         * STEP 3
+         * Match the most suitable available hospital.
          */
         const bestHospital = findBestHospital(
           hospitalData,
@@ -149,16 +157,17 @@ function Dashboard() {
         );
 
         /*
-         * STEP 4:
+         * STEP 4
          * Find nearest available verified responder.
          */
-        const nearestResponder = findNearestAvailableResponder(
-          responderData
-        );
+        const nearestResponder =
+          findNearestAvailableResponder(
+            responderData
+          );
 
         /*
-         * STEP 5:
-         * Create complete incident object.
+         * STEP 5
+         * Create incident with two independent victims.
          */
         const newIncident = {
           ...signals,
@@ -195,7 +204,7 @@ function Dashboard() {
         };
 
         /*
-         * STEP 6:
+         * STEP 6
          * Save incident.
          */
         setIncident(newIncident);
@@ -206,15 +215,20 @@ function Dashboard() {
         );
 
         /*
-         * Reset victim response for every new incident.
+         * Reset victim responses for a new incident.
          */
         setVictimStatuses({});
 
-        localStorage.removeItem("lifelink_victim_status");
+        localStorage.removeItem(
+          "lifelink_victim_status"
+        );
 
         setLoading(false);
       } catch (err) {
-        console.error("Incident processing error:", err);
+        console.error(
+          "Incident processing error:",
+          err
+        );
 
         setError(
           "Unable to process the incident signal. Please try again."
@@ -228,10 +242,16 @@ function Dashboard() {
   };
 
   /*
-   * Handle an individual victim confirmation.
-   * Each victim has an independent response.
+   * Handle each victim independently.
+   *
+   * safe       -> tracking stops for that victim
+   * need-help  -> emergency escalation
+   * no-response -> emergency escalation
    */
-  const handleVictimResponse = (victimId, status) => {
+  const handleVictimResponse = (
+    victimId,
+    status
+  ) => {
     if (!incident) {
       return;
     }
@@ -241,17 +261,20 @@ function Dashboard() {
       [victimId]: status
     };
 
-    const updatedVictims = (incident.victims || []).map((victim) => {
+    const updatedVictims = (
+      incident.victims || []
+    ).map((victim) => {
       if (victim.id !== victimId) {
         return victim;
       }
 
-      const statusText =
-        status === "safe"
-          ? "Safe"
-          : status === "need-help"
-            ? "Needs Help"
-            : "No Response";
+      let statusText = "No Response";
+
+      if (status === "safe") {
+        statusText = "Safe";
+      } else if (status === "need-help") {
+        statusText = "Needs Help";
+      }
 
       return {
         ...victim,
@@ -266,6 +289,10 @@ function Dashboard() {
       JSON.stringify(updatedVictimStatuses)
     );
 
+    /*
+     * Escalation remains active if at least one
+     * victim needs help or has not responded.
+     */
     const escalationExists = Object.values(
       updatedVictimStatuses
     ).some(
@@ -274,6 +301,9 @@ function Dashboard() {
         statusValue === "no-response"
     );
 
+    /*
+     * Check whether every victim is safe.
+     */
     const allVictimsSafe =
       (incident.victims || []).length > 0 &&
       (incident.victims || []).every(
@@ -283,13 +313,17 @@ function Dashboard() {
 
     const updatedIncident = {
       ...incident,
+
       victims: updatedVictims,
+
       victimStatuses: updatedVictimStatuses,
+
       responseStatus: allVictimsSafe
         ? "All Victims Confirmed Safe"
         : escalationExists
           ? "Emergency Escalation Active"
           : "Victim Response Pending",
+
       escalationStatus: allVictimsSafe
         ? "Cancelled"
         : escalationExists
@@ -306,22 +340,33 @@ function Dashboard() {
   };
 
   /*
-   * Reset complete demo state.
+   * Reset the complete demo.
    */
   const handleResetIncident = () => {
     setIncident(null);
+
     setVictimStatuses({});
+
     setError("");
+
     setLoading(false);
+
     setShowModal(false);
+
     processingRef.current = false;
 
-    localStorage.removeItem("lifelink_incident");
-    localStorage.removeItem("lifelink_victim_status");
+    localStorage.removeItem(
+      "lifelink_incident"
+    );
+
+    localStorage.removeItem(
+      "lifelink_victim_status"
+    );
   };
 
   /*
-   * Determine whether escalation should be displayed.
+   * Determine whether at least one victim
+   * requires emergency escalation.
    */
   const escalationActive = Object.values(
     victimStatuses
@@ -331,14 +376,18 @@ function Dashboard() {
       status === "need-help"
   );
 
+  /*
+   * Determine whether every victim is safe.
+   */
   const allVictimsSafe =
     Boolean(incident?.victims?.length) &&
     incident.victims.every(
-      (victim) => victimStatuses[victim.id] === "safe"
+      (victim) =>
+        victimStatuses[victim.id] === "safe"
     );
 
   /*
-   * Get escalation steps for the selected responder.
+   * Get escalation timeline.
    */
   const escalationSteps = incident
     ? getEscalationFlow(incident.responder)
@@ -352,7 +401,6 @@ function Dashboard() {
       ====================================================== */}
 
       <div className="dashboard-header">
-
         <div>
           <p className="dashboard-label">
             EMERGENCY RESPONSE SYSTEM
@@ -372,7 +420,6 @@ function Dashboard() {
           status="System Active"
           type="success"
         />
-
       </div>
 
 
@@ -381,7 +428,6 @@ function Dashboard() {
       ====================================================== */}
 
       <div className="emergency-action">
-
         <div>
           <h2>
             Incident Signal Simulation
@@ -395,7 +441,10 @@ function Dashboard() {
 
         <Button
           onClick={handleSimulateSignal}
-          disabled={loading}
+          disabled={
+            loading ||
+            processingRef.current
+          }
         >
           <Radio size={18} />
 
@@ -403,7 +452,6 @@ function Dashboard() {
             ? "Validating..."
             : "Simulate Incoming Signal"}
         </Button>
-
       </div>
 
 
@@ -413,7 +461,6 @@ function Dashboard() {
 
       {error && (
         <Card title="Processing Error">
-
           <div className="empty-state">
 
             <AlertTriangle size={40} />
@@ -434,7 +481,6 @@ function Dashboard() {
             </Button>
 
           </div>
-
         </Card>
       )}
 
@@ -445,7 +491,6 @@ function Dashboard() {
 
       {loading && (
         <Card title="Signal Validation">
-
           <div className="empty-state">
 
             <Activity size={40} />
@@ -460,7 +505,6 @@ function Dashboard() {
             </p>
 
           </div>
-
         </Card>
       )}
 
@@ -472,7 +516,6 @@ function Dashboard() {
       {!loading &&
         !incident &&
         !error && (
-
           <Card title="Waiting for Incident Signal">
 
             <div className="empty-state">
@@ -491,7 +534,6 @@ function Dashboard() {
             </div>
 
           </Card>
-
         )}
 
 
@@ -502,7 +544,6 @@ function Dashboard() {
       {!loading &&
         incident &&
         incident.detected && (
-
           <>
 
             {/* =================================================
@@ -548,7 +589,7 @@ function Dashboard() {
             <div className="dashboard-grid">
 
               {/* ===============================================
-                  VALIDATION
+                  SIGNAL VALIDATION
               ================================================ */}
 
               <Card title="Signal Validation">
@@ -602,7 +643,8 @@ function Dashboard() {
                   <div>
 
                     <strong>
-                      {incident.severity || "UNKNOWN"}
+                      {incident.severity ||
+                        "UNKNOWN"}
                     </strong>
 
                     <p>
@@ -615,11 +657,16 @@ function Dashboard() {
                 </div>
 
                 <StatusBadge
-                  status={incident.severity || "UNKNOWN"}
+                  status={
+                    incident.severity ||
+                    "UNKNOWN"
+                  }
                   type={
-                    incident.severity === "CRITICAL"
+                    incident.severity ===
+                    "Critical"
                       ? "danger"
-                      : incident.severity === "MODERATE"
+                      : incident.severity ===
+                        "Moderate"
                         ? "warning"
                         : "success"
                   }
@@ -680,7 +727,6 @@ function Dashboard() {
               <Card title="Recommended Hospital">
 
                 {incident.hospital ? (
-
                   <>
 
                     <div className="info-row">
@@ -694,7 +740,8 @@ function Dashboard() {
                         </strong>
 
                         <p>
-                          {incident.hospital.distance} km away
+                          {incident.hospital.distance}{" "}
+                          km away
                           {" • "}
                           Trauma Level{" "}
                           {incident.hospital.traumaLevel}
@@ -709,7 +756,8 @@ function Dashboard() {
                       type="info"
                     />
 
-                    {incident.hospital.specialties && (
+                    {incident.hospital
+                      .specialties && (
                       <p className="assessment-text">
                         Specialties:{" "}
                         {incident.hospital.specialties.join(
@@ -719,9 +767,7 @@ function Dashboard() {
                     )}
 
                   </>
-
                 ) : (
-
                   <div className="empty-state">
 
                     <Hospital size={32} />
@@ -736,7 +782,6 @@ function Dashboard() {
                     </p>
 
                   </div>
-
                 )}
 
               </Card>
@@ -749,7 +794,6 @@ function Dashboard() {
               <Card title="Nearest Verified Responder">
 
                 {incident.responder ? (
-
                   <>
 
                     <div className="info-row">
@@ -767,7 +811,8 @@ function Dashboard() {
                         </p>
 
                         <p>
-                          {incident.responder.distance} km away
+                          {incident.responder.distance}{" "}
+                          km away
                         </p>
 
                       </div>
@@ -785,9 +830,7 @@ function Dashboard() {
                     </p>
 
                   </>
-
                 ) : (
-
                   <div className="empty-state">
 
                     <ShieldCheck size={32} />
@@ -802,7 +845,6 @@ function Dashboard() {
                     </p>
 
                   </div>
-
                 )}
 
               </Card>
@@ -817,10 +859,16 @@ function Dashboard() {
             <Card title="Incident Location Map">
 
               <MapView
-                latitude={incident.location?.latitude}
-                longitude={incident.location?.longitude}
+                latitude={
+                  incident.location?.latitude
+                }
+                longitude={
+                  incident.location?.longitude
+                }
                 hospitals={hospitalData}
-                recommendedHospital={incident.hospital}
+                recommendedHospital={
+                  incident.hospital
+                }
               />
 
             </Card>
@@ -836,7 +884,6 @@ function Dashboard() {
 
                 {incident.detectedSignals?.map(
                   (signal, index) => (
-
                     <div
                       className="signal-item"
                       key={`${signal}-${index}`}
@@ -852,7 +899,6 @@ function Dashboard() {
                       />
 
                     </div>
-
                   )
                 )}
 
@@ -888,13 +934,15 @@ function Dashboard() {
 
               </div>
 
+
               <div className="signal-list">
 
                 {(incident.victims || [
                   {
                     id: 1,
                     name: "Victim 1",
-                    severity: incident.severity
+                    severity:
+                      incident.severity
                   },
                   {
                     id: 2,
@@ -902,7 +950,9 @@ function Dashboard() {
                     severity: "Moderate"
                   }
                 ]).map((victim) => {
-                  const status = victimStatuses[victim.id];
+
+                  const status =
+                    victimStatuses[victim.id];
 
                   return (
                     <div
@@ -921,10 +971,16 @@ function Dashboard() {
                         </strong>
 
                         <p>
-                          Severity: {victim.severity}
+                          Severity:{" "}
+                          {victim.severity}
                         </p>
 
                       </div>
+
+
+                      {/* =========================
+                          NO RESPONSE YET
+                      ========================== */}
 
                       {!status && (
                         <div className="modal-actions">
@@ -938,8 +994,9 @@ function Dashboard() {
                             }
                           >
                             <UserCheck size={18} />
-                            I&apos;m Safe
+                            I'm Safe
                           </Button>
+
 
                           <Button
                             onClick={() =>
@@ -952,6 +1009,7 @@ function Dashboard() {
                             <LifeBuoy size={18} />
                             I Need Help
                           </Button>
+
 
                           <Button
                             onClick={() =>
@@ -968,12 +1026,18 @@ function Dashboard() {
                         </div>
                       )}
 
+
+                      {/* =========================
+                          RESPONSE RECEIVED
+                      ========================== */}
+
                       {status && (
                         <div className="info-row">
 
                           {status === "safe" ? (
                             <UserCheck size={22} />
-                          ) : status === "need-help" ? (
+                          ) : status ===
+                            "need-help" ? (
                             <LifeBuoy size={22} />
                           ) : (
                             <UserX size={22} />
@@ -982,17 +1046,24 @@ function Dashboard() {
                           <div>
 
                             <strong>
-                              {status === "safe"
+
+                              {status ===
+                              "safe"
                                 ? "Victim Confirmed Safe"
-                                : status === "need-help"
+                                : status ===
+                                  "need-help"
                                   ? "Victim Requested Emergency Help"
                                   : "No Response Detected"}
+
                             </strong>
 
                             <p>
-                              {status === "safe"
-                                ? "Emergency escalation is not required for this victim."
+
+                              {status ===
+                              "safe"
+                                ? "Emergency tracking is stopped for this victim."
                                 : "Emergency escalation is active for this victim."}
+
                             </p>
 
                           </div>
@@ -1014,13 +1085,14 @@ function Dashboard() {
             ================================================== */}
 
             {escalationActive && (
-
               <Card title="Emergency Escalation">
 
                 <p className="assessment-text">
-
-                  "One or more victims require emergency assistance. LIFELINK demonstrates escalation through emergency contacts, verified responders and emergency dispatch."
-
+                  One or more victims require
+                  emergency assistance. LIFELINK
+                  demonstrates escalation through
+                  emergency contacts, verified responders
+                  and emergency dispatch.
                 </p>
 
                 <EscalationFlow
@@ -1031,7 +1103,6 @@ function Dashboard() {
                 />
 
               </Card>
-
             )}
 
 
@@ -1059,8 +1130,10 @@ function Dashboard() {
 
                     {allVictimsSafe
                       ? "Both victims have confirmed they are safe. Emergency escalation has been cancelled."
+
                       : escalationActive
                         ? "Emergency contacts, responder coordination and dispatch simulation are active for the victims who need help."
+
                         : "Incident validated successfully. Waiting for each victim to provide an individual response."}
 
                   </p>
@@ -1140,7 +1213,6 @@ function Dashboard() {
             </div>
 
           </>
-
         )}
 
 
@@ -1182,7 +1254,9 @@ function Dashboard() {
         <div className="modal-actions">
 
           <Button
-            onClick={() => setShowModal(false)}
+            onClick={() =>
+              setShowModal(false)
+            }
             disabled={loading}
           >
             Cancel
@@ -1191,7 +1265,10 @@ function Dashboard() {
 
           <Button
             onClick={handleConfirmSignal}
-            disabled={loading || processingRef.current}
+            disabled={
+              loading ||
+              processingRef.current
+            }
           >
             {loading
               ? "Validating..."

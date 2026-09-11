@@ -34,7 +34,7 @@ export function assessSeverity(signals) {
   if (score >= 75) {
     return {
       severity: "Critical",
-      score: score,
+      score,
       confidence: 94,
       reason: "Multiple high-impact crash signals detected."
     };
@@ -43,7 +43,7 @@ export function assessSeverity(signals) {
   if (score >= 45) {
     return {
       severity: "Moderate",
-      score: score,
+      score,
       confidence: 82,
       reason: "Several accident signals require attention."
     };
@@ -51,7 +51,7 @@ export function assessSeverity(signals) {
 
   return {
     severity: "Minor",
-    score: score,
+    score,
     confidence: 70,
     reason: "Low-impact signals detected."
   };

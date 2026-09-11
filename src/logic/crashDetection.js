@@ -11,11 +11,9 @@ export function validateSignals(signals) {
 
   return {
     impactForce: Number(signals.impactForce) || 0,
-    suddenDeceleration:
-      Number(signals.suddenDeceleration) || 0,
+    suddenDeceleration: Number(signals.suddenDeceleration) || 0,
     suddenStop: Boolean(signals.suddenStop),
-    orientationChange:
-      Number(signals.orientationChange) || 0,
+    orientationChange: Number(signals.orientationChange) || 0,
     airbagTriggered: Boolean(signals.airbagTriggered)
   };
 }
@@ -25,10 +23,7 @@ export function detectAccident(sensorSignals) {
 
   const detectedSignals = [];
 
-  if (
-    signals.impactForce >=
-    SIGNAL_THRESHOLDS.impactForce
-  ) {
+  if (signals.impactForce >= SIGNAL_THRESHOLDS.impactForce) {
     detectedSignals.push("Impact Force");
   }
 
@@ -55,7 +50,6 @@ export function detectAccident(sensorSignals) {
   }
 
   const signalCount = detectedSignals.length;
-
   const accidentDetected = signalCount >= 2;
 
   const signalWeights = {
@@ -68,8 +62,7 @@ export function detectAccident(sensorSignals) {
 
   const confidence = Math.min(
     detectedSignals.reduce(
-      (total, signal) =>
-        total + (signalWeights[signal] || 0),
+      (total, signal) => total + (signalWeights[signal] || 0),
       0
     ),
     100
