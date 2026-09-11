@@ -336,9 +336,8 @@ function Dashboard() {
           </p>
 
           <h1>
-            LIFELINK Dashboard
-          </h1>
-
+  LIFELINK Emergency Dashboard
+</h1>
           <p>
             Intelligent incident detection
             and emergency coordination.
