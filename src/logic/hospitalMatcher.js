@@ -17,14 +17,13 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
-
 export function findBestHospital(
   hospitals,
   accidentLatitude,
   accidentLongitude,
   severity
 ) {
-  if (!hospitals || hospitals.length === 0) {
+  if (!Array.isArray(hospitals) || hospitals.length === 0) {
     return null;
   }
 
@@ -34,38 +33,24 @@ export function findBestHospital(
     3: 30
   };
 
-  const hospitalsWithDistance = hospitals.map((hospital) => {
-    const distance = calculateDistance(
-      accidentLatitude,
-      accidentLongitude,
-      hospital.latitude,
-      hospital.longitude
-    );
+  const availableHospitals = hospitals
+    .filter((hospital) => hospital.availability)
+    .map((hospital) => {
+      const distance = calculateDistance(
+        Number(accidentLatitude),
+        Number(accidentLongitude),
+        Number(hospital.latitude),
+        Number(hospital.longitude)
+      );
 
-    return {
-      ...hospital,
-      distance: Number(distance.toFixed(2))
-    };
-  });
-
-  const availableHospitals =
-    hospitalsWithDistance.filter(
-      (hospital) => hospital.availability
-    );
-
-  if (availableHospitals.length === 0) {
-    return null;
-  }
-
-  const scoredHospitals = availableHospitals.map(
-    (hospital) => {
-      const trauma = traumaScore[hospital.traumaLevel] || 0;
+      const trauma =
+        traumaScore[hospital.traumaLevel] || 0;
 
       const availability = 100;
 
       const distanceScore = Math.max(
         0,
-        100 - hospital.distance * 10
+        100 - distance * 10
       );
 
       let score;
@@ -84,14 +69,18 @@ export function findBestHospital(
 
       return {
         ...hospital,
+        distance: Number(distance.toFixed(2)),
         score: Number(score.toFixed(2))
       };
-    }
-  );
+    });
 
-  scoredHospitals.sort(
+  if (availableHospitals.length === 0) {
+    return null;
+  }
+
+  availableHospitals.sort(
     (a, b) => b.score - a.score
   );
 
-  return scoredHospitals;
+  return availableHospitals[0];
 }

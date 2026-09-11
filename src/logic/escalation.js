@@ -1,91 +1,127 @@
-export function findNearestAvailableResponder(responders) {
-  const availableResponders = responders.filter(
-    (responder) => responder.status === "Available"
-  );
+export function findNearestAvailableResponder(responders = []) {
+  if (!Array.isArray(responders)) {
+    return null;
+  }
+
+  const availableResponders = responders.filter((responder) => {
+    if (!responder) {
+      return false;
+    }
+
+    return (
+      responder.status === "Available" ||
+      responder.available === true
+    );
+  });
 
   if (availableResponders.length === 0) {
     return null;
   }
 
   return [...availableResponders].sort(
-    (a, b) => a.distance - b.distance
+    (a, b) =>
+      Number(a.distance || 999) -
+      Number(b.distance || 999)
   )[0];
 }
 
-export function createEscalation(responders) {
-  const responder = findNearestAvailableResponder(responders);
 
+export function createEscalation(responder = null) {
   return {
-    status: "escalating",
+    status: "active",
+
     emergencyContact: {
       status: "notified",
-      message: "Emergency contact has been notified."
+      message:
+        "Emergency contact notification simulated."
     },
-    responder,
-    dispatch: {
-      status: responder ? "dispatched" : "pending",
+
+    responder: {
+      status: responder
+        ? "assigned"
+        : "unavailable",
+      name: responder?.name || "No responder available",
       message: responder
-        ? "Emergency dispatch initiated."
+        ? "Verified responder assigned."
         : "No verified responder is currently available."
     },
-    assigned: Boolean(responder)
+
+    dispatch: {
+      status: "simulated",
+      message:
+        "Emergency dispatch simulation initiated."
+    }
   };
 }
+
 
 export function cancelEscalation() {
   return {
     status: "cancelled",
+
     emergencyContact: {
-      status: "notified",
-      message: "No emergency escalation was required."
+      status: "cancelled",
+      message:
+        "Emergency contact notification cancelled."
     },
-    responder: null,
+
+    responder: {
+      status: "cancelled",
+      message:
+        "Responder escalation cancelled."
+    },
+
     dispatch: {
       status: "cancelled",
-      message: "Emergency escalation cancelled by victim."
-    },
-    assigned: false
+      message:
+        "Emergency dispatch simulation cancelled."
+    }
   };
 }
 
-export function getEscalationFlow(escalation) {
+
+export function getEscalationFlow(responder = null) {
+  const responderAvailable =
+    responder &&
+    (
+      responder.status === "Available" ||
+      responder.available === true
+    );
+
   return [
     {
       id: 1,
       title: "Accident Detected",
-      description: "Accident signal has been validated.",
+      description:
+        "LIFELINK validated multiple incident signals.",
       status: "completed"
     },
+
     {
       id: 2,
       title: "Emergency Contact",
       description:
-        escalation.emergencyContact.message,
-      status:
-        escalation.status === "cancelled"
-          ? "pending"
-          : "completed"
+        "Emergency contact notification simulated.",
+      status: "completed"
     },
+
     {
       id: 3,
       title: "Verified Responder",
-      description: escalation.responder
-        ? `${escalation.responder.name} is ${escalation.responder.distance} km away and available.`
+      description: responderAvailable
+        ? `${responder.name} has been selected as the nearest available verified responder.`
         : "No verified responder is currently available.",
-      status: escalation.assigned
+      status: responderAvailable
         ? "completed"
         : "pending"
     },
+
     {
       id: 4,
       title: "Emergency Dispatch",
-      description: escalation.dispatch.message,
-      status:
-        escalation.dispatch.status === "dispatched"
-          ? "completed"
-          : escalation.dispatch.status === "cancelled"
-          ? "pending"
-          : "active"
+      description:
+        "Emergency dispatch workflow is being simulated.",
+      status: "active"
     }
   ];
 }

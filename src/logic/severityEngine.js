@@ -1,21 +1,29 @@
 export function assessSeverity(signals) {
+  if (!signals || typeof signals !== "object") {
+    throw new Error("Invalid incident signals");
+  }
+
   let score = 0;
 
-  if (signals.impactForce >= 80) {
+  if (Number(signals.impactForce) >= 80) {
     score += 30;
-  } else if (signals.impactForce >= 50) {
+  } else if (Number(signals.impactForce) >= 50) {
     score += 15;
   }
 
-  if (signals.suddenDeceleration >= 80) {
+  if (Number(signals.suddenDeceleration) >= 80) {
     score += 25;
-  } else if (signals.suddenDeceleration >= 50) {
+  } else if (Number(signals.suddenDeceleration) >= 50) {
     score += 15;
   }
 
-  if (signals.orientationChange >= 80) {
+  if (signals.suddenStop) {
+    score += 10;
+  }
+
+  if (Number(signals.orientationChange) >= 80) {
     score += 25;
-  } else if (signals.orientationChange >= 50) {
+  } else if (Number(signals.orientationChange) >= 50) {
     score += 15;
   }
 
@@ -26,6 +34,7 @@ export function assessSeverity(signals) {
   if (score >= 75) {
     return {
       severity: "Critical",
+      score: score,
       confidence: 94,
       reason: "Multiple high-impact crash signals detected."
     };
@@ -34,6 +43,7 @@ export function assessSeverity(signals) {
   if (score >= 45) {
     return {
       severity: "Moderate",
+      score: score,
       confidence: 82,
       reason: "Several accident signals require attention."
     };
@@ -41,6 +51,7 @@ export function assessSeverity(signals) {
 
   return {
     severity: "Minor",
+    score: score,
     confidence: 70,
     reason: "Low-impact signals detected."
   };

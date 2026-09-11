@@ -1,405 +1,1205 @@
+import { useEffect, useState } from "react";
+
 import {
-  AlertTriangle,
   Activity,
-  Gauge,
-  ShieldCheck,
+  AlertTriangle,
+  BadgeCheck,
+  Building2,
+  CircleAlert,
+  Clock3,
+  Crosshair,
   MapPin,
-  Radio
+  Radio,
+  ShieldCheck,
+  User,
+  UserCheck,
+  UserX,
+  Users,
+  Navigation,
 } from "lucide-react";
 
-import Card from "../components/Card";
-import StatusBadge from "../components/StatusBadge";
+import {
+  MapContainer,
+  TileLayer,
+  CircleMarker,
+  Popup,
+  useMap,
+} from "react-leaflet";
+
+import "leaflet/dist/leaflet.css";
+
+
+function MapCenter({ latitude, longitude }) {
+  const map = useMap();
+
+  useEffect(() => {
+    map.setView([latitude, longitude], 15);
+  }, [map, latitude, longitude]);
+
+  return null;
+}
+
 
 function Incident() {
+  const [incident, setIncident] = useState(null);
+  const [victimStatuses, setVictimStatuses] = useState({});
+  const [selectedLocation, setSelectedLocation] = useState(null);
+
+  useEffect(() => {
+    const loadIncident = () => {
+      try {
+        const savedIncident =
+          localStorage.getItem("lifelink_incident");
+
+        if (savedIncident) {
+          setIncident(JSON.parse(savedIncident));
+        } else {
+          setIncident(null);
+        }
+
+        const savedStatuses =
+          localStorage.getItem("lifelink_victim_status");
+
+        if (savedStatuses) {
+          const parsedStatuses = JSON.parse(savedStatuses);
+
+          if (
+            parsedStatuses &&
+            typeof parsedStatuses === "object"
+          ) {
+            setVictimStatuses(parsedStatuses);
+          }
+        }
+      } catch (error) {
+        console.error(
+          "Unable to load incident details:",
+          error
+        );
+
+        setIncident(null);
+        setVictimStatuses({});
+      }
+    };
+
+    loadIncident();
+
+    window.addEventListener("storage", loadIncident);
+
+    return () => {
+      window.removeEventListener(
+        "storage",
+        loadIncident
+      );
+    };
+  }, []);
+
+
+  if (!incident) {
+    return (
+      <div className="incident-page">
+
+        <div className="empty-state">
+
+          <CircleAlert size={48} />
+
+          <h2>No Active Incident</h2>
+
+          <p>
+            There is currently no validated incident.
+            Use the Dashboard to simulate an incoming
+            incident signal.
+          </p>
+
+        </div>
+
+      </div>
+    );
+  }
+
+
+  const incidentLocation = incident.location || {};
+
+
+  /*
+    Each victim gets an independent location.
+
+    If Dashboard already provides victim.location,
+    that location will be used.
+
+    Otherwise the demo fallback locations below
+    are used so the two victims appear at different
+    simulated GPS coordinates.
+  */
+
+  const defaultVictimLocations = [
+    {
+      latitude: 16.5062,
+      longitude: 80.6480,
+      status: "Simulated GPS",
+    },
+    {
+      latitude: 16.5128,
+      longitude: 80.6555,
+      status: "Simulated GPS",
+    },
+  ];
+
+
+  const victims =
+    Array.isArray(incident.victims) &&
+    incident.victims.length > 0
+      ? incident.victims
+      : [
+          {
+            id: 1,
+            name: "Victim 1",
+            severity: incident.severity || "Critical",
+            status: "Awaiting Response",
+            hospital: incident.hospital || null,
+            responder: incident.responder || null,
+            location: defaultVictimLocations[0],
+          },
+          {
+            id: 2,
+            name: "Victim 2",
+            severity: "Moderate",
+            status: "Awaiting Response",
+            hospital: incident.hospital || null,
+            responder: null,
+            location: defaultVictimLocations[1],
+          },
+        ];
+
+
+  const getVictimLocation = (victim, index) => {
+    if (
+      victim.location &&
+      victim.location.latitude !== undefined &&
+      victim.location.longitude !== undefined
+    ) {
+      return victim.location;
+    }
+
+    return (
+      defaultVictimLocations[index] ||
+      defaultVictimLocations[0]
+    );
+  };
+
+
+  const getVictimStatus = (victim) => {
+    const status = victimStatuses[victim.id];
+
+    if (status) {
+      return status;
+    }
+
+    if (victim.status) {
+      return victim.status;
+    }
+
+    return "Awaiting Response";
+  };
+
+
+  const getStatusLabel = (status) => {
+    if (status === "safe") {
+      return "Safe";
+    }
+
+    if (status === "need-help") {
+      return "Need Help";
+    }
+
+    if (status === "no-response") {
+      return "No Response";
+    }
+
+    return "Awaiting Response";
+  };
+
+
+  const getStatusClass = (status) => {
+    if (status === "safe") {
+      return "safe";
+    }
+
+    if (
+      status === "need-help" ||
+      status === "no-response"
+    ) {
+      return "danger";
+    }
+
+    return "pending";
+  };
+
+
+  const detectedSignals =
+    incident.detectedSignals || [];
+
+
+  const responseCount = victims.filter((victim) => {
+    const status = getVictimStatus(victim);
+
+    return (
+      status === "safe" ||
+      status === "need-help" ||
+      status === "no-response"
+    );
+  }).length;
+
+
+  const escalationCount = victims.filter((victim) => {
+    const status = getVictimStatus(victim);
+
+    return (
+      status === "need-help" ||
+      status === "no-response"
+    );
+  }).length;
+
+
+  const openLocation = (victim, index) => {
+    const location = getVictimLocation(
+      victim,
+      index
+    );
+
+    setSelectedLocation({
+      victimName:
+        victim.name || `Victim ${index + 1}`,
+      latitude: Number(location.latitude),
+      longitude: Number(location.longitude),
+    });
+  };
+
+
   return (
-    <div className="dashboard-page">
+    <div className="incident-page">
 
-      {/* Header */}
+      {/* =====================================================
+          HEADER
+      ====================================================== */}
 
-      <div className="dashboard-header">
+      <div className="incident-header">
 
         <div>
 
-          <p className="dashboard-label">
-            INCIDENT ANALYSIS
-          </p>
+          <div className="page-kicker">
+            <Radio size={14} />
+            EMERGENCY INCIDENT
+          </div>
 
-          <h1>
-            Accident Incident
-          </h1>
+          <h1>Incident Details</h1>
 
           <p>
-            Review the received incident signals and
-            severity assessment.
+            Validated accident information and emergency
+            coordination details for all affected victims.
           </p>
 
         </div>
 
-        <StatusBadge
-          status="Critical"
-          type="danger"
-        />
+
+        <div className="incident-id-box">
+
+          <span>INCIDENT ID</span>
+
+          <strong>
+            {incident.id || "LL-2026-001"}
+          </strong>
+
+        </div>
 
       </div>
 
 
-      {/* Signal Source */}
+      {/* =====================================================
+          INCIDENT SUMMARY
+      ====================================================== */}
 
-      <Card title="Incident Signal Source">
+      <div className="incident-status-strip">
 
-        <div className="info-row">
+        <div className="incident-status-main">
 
-          <Radio size={24} />
+          <div className="status-icon">
+            <BadgeCheck size={24} />
+          </div>
 
           <div>
 
+            <span>Incident Status</span>
+
             <strong>
-              Signal Source: Simulated Vehicle + Phone Sensors
+              Incident Validated
             </strong>
 
+          </div>
+
+        </div>
+
+
+        <div className="status-strip-item">
+
+          <span>Severity</span>
+
+          <strong className="critical-text">
+            {incident.severity || "Critical"}
+          </strong>
+
+        </div>
+
+
+        <div className="status-strip-item">
+
+          <span>Victims</span>
+
+          <strong>
+            {victims.length}
+          </strong>
+
+        </div>
+
+
+        <div className="status-strip-item">
+
+          <span>Responses</span>
+
+          <strong>
+            {responseCount}/{victims.length}
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      {/* =====================================================
+          SIGNAL VALIDATION
+      ====================================================== */}
+
+      <section className="section-block">
+
+        <div className="section-heading">
+
+          <div className="heading-icon">
+            <Activity size={20} />
+          </div>
+
+          <div>
+
+            <h2>Signal Validation</h2>
+
             <p>
-              Demo signals representing data that could
-              be received from authorized connected devices
-              in a production system.
+              Multiple incoming signals were evaluated
+              before confirming the incident.
             </p>
 
           </div>
 
         </div>
 
-        <StatusBadge
-          status="Simulated"
-          type="info"
-        />
 
-      </Card>
+        <div className="validation-layout">
 
+          <div className="validation-score">
 
-      {/* Accident Detection */}
+            <div className="score-circle">
 
-      <div className="dashboard-grid">
+              <strong>
+                {incident.confidence ?? 0}%
+              </strong>
 
-        <Card title="Signal Validation">
+              <span>CONFIDENCE</span>
 
-          <div className="info-row">
+            </div>
 
-            <AlertTriangle size={24} />
 
             <div>
 
               <strong>
-                Incident Signal Received
+                Incident Signal Validated
               </strong>
 
               <p>
-                Multiple signals have been received
-                and validated by LIFELINK.
+                {incident.signalCount ??
+                  incident.signalsConfirmed ??
+                  detectedSignals.length}
+                {" "}
+                signals confirmed
               </p>
 
             </div>
 
           </div>
 
-          <StatusBadge
-            status="Validated"
-            type="success"
-          />
 
-        </Card>
+          <div className="signals-container">
 
-
-        {/* Detection Signals */}
-
-        <Card title="Received Signals">
-
-          <div className="signal-list">
-
-            <div className="signal-item">
-
-              <span>
-                Impact Force
-              </span>
-
-              <StatusBadge
-                status="Detected"
-                type="danger"
-              />
-
-            </div>
-
-
-            <div className="signal-item">
-
-              <span>
-                Sudden Deceleration
-              </span>
-
-              <StatusBadge
-                status="Detected"
-                type="danger"
-              />
-
-            </div>
-
-
-            <div className="signal-item">
-
-              <span>
-                Orientation Change
-              </span>
-
-              <StatusBadge
-                status="Detected"
-                type="danger"
-              />
-
-            </div>
-
-
-            <div className="signal-item">
-
-              <span>
-                Airbag Trigger
-              </span>
-
-              <StatusBadge
-                status="Detected"
-                type="danger"
-              />
-
-            </div>
+            {detectedSignals.length > 0 ? (
+              detectedSignals.map(
+                (signal, index) => (
+                  <div
+                    className="signal-chip"
+                    key={`${signal}-${index}`}
+                  >
+                    <ShieldCheck size={15} />
+                    {signal}
+                  </div>
+                )
+              )
+            ) : (
+              <div className="signal-chip">
+                <ShieldCheck size={15} />
+                Signals Confirmed
+              </div>
+            )}
 
           </div>
 
-        </Card>
+        </div>
+
+      </section>
 
 
-        {/* Severity */}
+      {/* =====================================================
+          SEVERITY
+      ====================================================== */}
 
-        <Card title="Severity Assessment">
+      <section className="section-block">
 
-          <div className="severity-box">
+        <div className="section-heading">
 
-            <Gauge size={42} />
+          <div className="heading-icon danger-icon">
+            <AlertTriangle size={20} />
+          </div>
 
-            <div>
+          <div>
 
-              <strong>
-                CRITICAL
-              </strong>
+            <h2>Severity Assessment</h2>
 
-              <p>
-                Confidence: 94%
-              </p>
-
-            </div>
+            <p>
+              Rule-based assessment using validated
+              incident signals.
+            </p>
 
           </div>
 
-          <p className="assessment-text">
-            Multiple high-impact signals indicate
-            that immediate emergency assistance
-            may be required.
+        </div>
+
+
+        <div className="severity-grid">
+
+          <div className="severity-card critical-card">
+
+            <span>Severity Level</span>
+
+            <strong>
+              {incident.severity || "Critical"}
+            </strong>
+
+          </div>
+
+
+          <div className="severity-card">
+
+            <span>Risk Score</span>
+
+            <strong>
+              {incident.score ?? 0}
+            </strong>
+
+          </div>
+
+
+          <div className="severity-card">
+
+            <span>Assessment Confidence</span>
+
+            <strong>
+              {incident.confidence ?? 0}%
+            </strong>
+
+          </div>
+
+        </div>
+
+
+        <div className="assessment-reason">
+
+          <strong>Assessment Reason</strong>
+
+          <p>
+            {incident.reason ||
+              "Multiple high-impact crash signals detected."}
           </p>
 
-        </Card>
+        </div>
+
+      </section>
 
 
-        {/* Location */}
+      {/* =====================================================
+    ACCIDENT LOCATIONS
+====================================================== */}
 
-        <Card title="Incident Location">
+<section className="section-block">
 
-          <div className="info-row">
+  <div className="section-heading">
 
-            <MapPin size={24} />
+    <div className="heading-icon">
+      <MapPin size={20} />
+    </div>
 
-            <div>
+    <div>
+      <h2>Accident Locations</h2>
+      <p>
+        Each victim has an independent simulated GPS
+        location associated with the incident.
+      </p>
+    </div>
+
+  </div>
+
+
+  <div className="location-victim-grid">
+
+    {victims.map((victim, index) => {
+
+      const victimLocation =
+        getVictimLocation(
+          victim,
+          index,
+          incident
+        );
+
+      return (
+        <div
+          className="location-model-card"
+          key={victim.id || index}
+        >
+
+          {/* CARD HEADER */}
+
+          <div className="location-model-header">
+
+            <div className="location-model-avatar">
+              <User size={19} />
+            </div>
+
+            <div className="location-model-person">
+
+              <span>
+                VICTIM {index + 1}
+              </span>
 
               <strong>
-                Location: Simulated GPS
+                {victim.name ||
+                  `Victim ${index + 1}`}
               </strong>
 
-              <p>
-                Latitude: 16.5062
-              </p>
+              <small>
+                Individual accident location
+              </small>
 
-              <p>
-                Longitude: 80.648
-              </p>
+            </div>
+
+            <div className="location-model-badge">
+              <span />
+              GPS Active
+            </div>
+
+          </div>
+
+
+          {/* CARD BODY */}
+
+          <div className="location-model-body">
+
+            <div className="location-model-detail">
+
+              <div className="location-model-icon">
+                <Crosshair size={17} />
+              </div>
+
+              <div>
+
+                <span>
+                  GPS LOCATION
+                </span>
+
+                <strong>
+                  {victimLocation.latitude},{" "}
+                  {victimLocation.longitude}
+                </strong>
+
+                <small>
+                  {victimLocation.status ||
+                    "Simulated GPS"}
+                </small>
+
+              </div>
+
+            </div>
+
+
+            <div className="location-model-detail">
+
+              <div className="location-model-icon">
+                <MapPin size={17} />
+              </div>
+
+              <div>
+
+                <span>
+                  LOCATION STATUS
+                </span>
+
+                <strong>
+                  Location Available
+                </strong>
+
+                <small>
+                  Coordinates ready for navigation
+                </small>
+
+              </div>
 
             </div>
 
           </div>
 
-          <StatusBadge
-            status="Simulated"
-            type="info"
-          />
 
-        </Card>
+          {/* CARD FOOTER */}
 
+          <div className="location-model-footer">
 
-        {/* Incident Information */}
-
-        <Card title="Incident Information">
-
-          <div className="incident-details">
-
-            <div>
-
+            <div className="location-model-footer-text">
+              <Navigation size={14} />
               <span>
-                Incident ID
+                View victim's exact accident location
               </span>
-
-              <strong>
-                LL-2026-001
-              </strong>
-
             </div>
 
-
-            <div>
-
-              <span>
-                Signal Count
-              </span>
-
-              <strong>
-                4 / 4
-              </strong>
-
-            </div>
-
-
-            <div>
-
-              <span>
-                Signal Source
-              </span>
-
-              <strong>
-                Simulated
-              </strong>
-
-            </div>
-
-
-            <div>
-
-              <span>
-                Validation
-              </span>
-
-              <strong>
-                <ShieldCheck size={16} />
-                Confirmed
-              </strong>
-
-            </div>
+            <button
+              type="button"
+              className="location-model-button"
+              onClick={() =>
+                openLocation(
+                  victim,
+                  index
+                )
+              }
+            >
+              <Navigation size={14} />
+              View Exact Location
+            </button>
 
           </div>
 
-        </Card>
+        </div>
+      );
+    })}
 
+  </div>
 
-        {/* Data Status */}
+</section>
 
-        <Card title="Prototype Data Status">
+      {/* =====================================================
+          VICTIM DETAILS
+      ====================================================== */}
 
-          <div className="signal-list">
+      <section className="section-block">
 
-            <div className="signal-item">
+        <div className="section-heading">
 
-              <span>
-                Location
-              </span>
-
-              <StatusBadge
-                status="Simulated GPS"
-                type="info"
-              />
-
-            </div>
-
-
-            <div className="signal-item">
-
-              <span>
-                Hospital Availability
-              </span>
-
-              <StatusBadge
-                status="Mock Data"
-                type="info"
-              />
-
-            </div>
-
-
-            <div className="signal-item">
-
-              <span>
-                Emergency Dispatch
-              </span>
-
-              <StatusBadge
-                status="Simulation"
-                type="info"
-              />
-
-            </div>
-
-
-            <div className="signal-item">
-
-              <span>
-                Response Tracking
-              </span>
-
-              <StatusBadge
-                status="Simulation"
-                type="info"
-              />
-
-            </div>
-
+          <div className="heading-icon">
+            <Users size={20} />
           </div>
-
-        </Card>
-
-      </div>
-
-
-      {/* Architecture Note */}
-
-      <Card title="LIFELINK Signal Architecture">
-
-        <div className="info-row">
-
-          <Activity size={24} />
 
           <div>
 
-            <strong>
-              LIFELINK detects the incident, not simply vehicle damage.
-            </strong>
+            <h2>Victim Details</h2>
 
             <p>
-              In production, incident signals could be received
-              from authorized smartphones, vehicle or OEM systems,
-              or future connected devices.
-            </p>
-
-            <p>
-              If no powered or connected signal source is available,
-              software alone cannot detect an accident.
+              Each victim has an independent response
+              status and GPS location.
             </p>
 
           </div>
 
         </div>
 
-      </Card>
+
+        <div className="victims-grid">
+
+          {victims.map((victim, index) => {
+
+            const status =
+              getVictimStatus(victim);
+
+            const hospital =
+              victim.hospital ||
+              incident.hospital ||
+              null;
+
+            const responder =
+              victim.responder ||
+              (index === 0
+                ? incident.responder
+                : null);
+
+            const victimSeverity =
+              victim.severity ||
+              (index === 0
+                ? incident.severity
+                : "Moderate");
+
+            const victimLocation =
+              getVictimLocation(
+                victim,
+                index
+              );
+
+
+            return (
+              <div
+                className="victim-panel"
+                key={victim.id || index}
+              >
+
+                {/* Victim header */}
+
+                <div className="victim-panel-header">
+
+                  <div className="victim-profile">
+
+                    <div className="victim-avatar">
+                      <User size={20} />
+                    </div>
+
+                    <div>
+
+                      <h3>
+                        {victim.name ||
+                          `Victim ${index + 1}`}
+                      </h3>
+
+                      <span>
+                        Individual emergency record
+                      </span>
+
+                    </div>
+
+                  </div>
+
+
+                  <div
+                    className={`victim-response ${getStatusClass(
+                      status
+                    )}`}
+                  >
+                    {getStatusLabel(status)}
+                  </div>
+
+                </div>
+
+
+                {/* Victim information */}
+
+                <div className="victim-info-grid">
+
+                  {/* Severity */}
+
+                  <div className="victim-info">
+
+                    <AlertTriangle size={17} />
+
+                    <div>
+
+                      <span>Severity</span>
+
+                      <strong>
+                        {victimSeverity}
+                      </strong>
+
+                    </div>
+
+                  </div>
+
+
+                  {/* Response */}
+
+                  <div className="victim-info">
+
+                    {status === "safe" ? (
+                      <UserCheck size={17} />
+                    ) : (
+                      <UserX size={17} />
+                    )}
+
+                    <div>
+
+                      <span>Victim Response</span>
+
+                      <strong>
+                        {getStatusLabel(status)}
+                      </strong>
+
+                    </div>
+
+                  </div>
+
+
+                  {/* Hospital */}
+
+                  <div className="victim-info">
+
+                    <Building2 size={17} />
+
+                    <div>
+
+                      <span>Hospital</span>
+
+                      <strong>
+                        {hospital?.name ||
+                          "Hospital pending"}
+                      </strong>
+
+                      {hospital?.distance !==
+                        undefined && (
+                        <small>
+                          {hospital.distance} km away
+                        </small>
+                      )}
+
+                    </div>
+
+                  </div>
+
+
+                  {/* Responder */}
+
+                  <div className="victim-info">
+
+                    <ShieldCheck size={17} />
+
+                    <div>
+
+                      <span>Responder</span>
+
+                      <strong>
+                        {responder?.name ||
+                          "Responder pending"}
+                      </strong>
+
+                      {responder?.distance !==
+                        undefined && (
+                        <small>
+                          {responder.distance} km away
+                        </small>
+                      )}
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+
+                {/* Victim GPS */}
+
+                <div className="victim-location-footer">
+
+                  <MapPin size={14} />
+
+                  <div className="victim-gps-text">
+
+                    <span>
+                      VICTIM GPS LOCATION
+                    </span>
+
+                    <strong>
+                      {victimLocation.latitude},{" "}
+                      {victimLocation.longitude}
+                    </strong>
+
+                  </div>
+
+
+                  <button
+                    type="button"
+                    className="view-location-button"
+                    onClick={() =>
+                      openLocation(
+                        victim,
+                        index
+                      )
+                    }
+                  >
+                    <Navigation size={14} />
+
+                    View Exact Location
+                  </button>
+
+                </div>
+
+              </div>
+            );
+          })}
+
+        </div>
+
+
+        {/* ===================================================
+            EXACT LOCATION MAP
+        ==================================================== */}
+
+        {selectedLocation && (
+
+          <div className="exact-location-panel">
+
+            <div className="exact-location-header">
+
+              <div>
+
+                <div className="exact-location-title">
+
+                  <MapPin size={18} />
+
+                  <strong>
+                    {selectedLocation.victimName}
+                    {" "}
+                    Exact Location
+                  </strong>
+
+                </div>
+
+                <p>
+                  Simulated GPS coordinates:
+                  {" "}
+                  {selectedLocation.latitude},{" "}
+                  {selectedLocation.longitude}
+                </p>
+
+              </div>
+
+
+              <button
+                type="button"
+                className="close-map-button"
+                onClick={() =>
+                  setSelectedLocation(null)
+                }
+              >
+                Close Map
+              </button>
+
+            </div>
+
+
+            <div className="exact-location-map">
+
+              <MapContainer
+                center={[
+                  selectedLocation.latitude,
+                  selectedLocation.longitude,
+                ]}
+                zoom={15}
+                scrollWheelZoom={true}
+                style={{
+                  height: "390px",
+                  width: "100%",
+                }}
+              >
+
+                <MapCenter
+                  latitude={
+                    selectedLocation.latitude
+                  }
+                  longitude={
+                    selectedLocation.longitude
+                  }
+                />
+
+                <TileLayer
+                  attribution='&copy; OpenStreetMap contributors'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+
+                <CircleMarker
+                  center={[
+                    selectedLocation.latitude,
+                    selectedLocation.longitude,
+                  ]}
+                  radius={13}
+                  pathOptions={{
+                    color: "#dc2626",
+                    fillColor: "#ef4444",
+                    fillOpacity: 0.8,
+                    weight: 3,
+                  }}
+                >
+
+                  <Popup>
+
+                    <strong>
+                      {selectedLocation.victimName}
+                    </strong>
+
+                    <br />
+
+                    Exact simulated location:
+
+                    <br />
+
+                    {selectedLocation.latitude},{" "}
+                    {selectedLocation.longitude}
+
+                  </Popup>
+
+                </CircleMarker>
+
+              </MapContainer>
+
+            </div>
+
+          </div>
+        )}
+
+      </section>
+
+
+      {/* =====================================================
+          RESPONSE SUMMARY
+      ====================================================== */}
+
+      <section className="section-block">
+
+        <div className="section-heading">
+
+          <div className="heading-icon">
+            <Clock3 size={20} />
+          </div>
+
+          <div>
+
+            <h2>Emergency Response Summary</h2>
+
+            <p>
+              Current coordination status for this
+              incident.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div className="tracking-summary">
+
+          <div className="tracking-summary-card">
+
+            <Radio size={18} />
+
+            <div>
+
+              <span>Incident</span>
+
+              <strong>
+                Validated
+              </strong>
+
+            </div>
+
+          </div>
+
+
+          <div className="tracking-summary-card">
+
+            <Users size={18} />
+
+            <div>
+
+              <span>Victims</span>
+
+              <strong>
+                {victims.length} tracked
+              </strong>
+
+            </div>
+
+          </div>
+
+
+          <div className="tracking-summary-card">
+
+            <ShieldCheck size={18} />
+
+            <div>
+
+              <span>Escalations</span>
+
+              <strong>
+                {escalationCount > 0
+                  ? `${escalationCount} active`
+                  : "None active"}
+              </strong>
+
+            </div>
+
+          </div>
+
+
+          <div className="tracking-summary-card">
+
+            <Clock3 size={18} />
+
+            <div>
+
+              <span>Response Estimate</span>
+
+              <strong>
+                8 min
+              </strong>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      {/* =====================================================
+          PROTOTYPE NOTICE
+      ====================================================== */}
+
+      <div className="prototype-notice">
+
+        <div className="prototype-icon">
+          <CircleAlert size={19} />
+        </div>
+
+        <div>
+
+          <strong>
+            Prototype Data Notice
+          </strong>
+
+          <p>
+            Signal source: Simulated. Location:
+            Simulated GPS. Hospital availability:
+            Mock Data. Responder availability:
+            Mock Data. Dispatch: Simulation.
+            Estimated response times are simulated
+            and do not guarantee real-world arrival.
+          </p>
+
+        </div>
+
+      </div>
 
     </div>
   );

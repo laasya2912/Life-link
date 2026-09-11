@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   AlertTriangle,
@@ -8,7 +8,9 @@ import {
   ShieldCheck,
   Radio,
   UserCheck,
-  UserX
+  UserX,
+  LifeBuoy,
+  Users
 } from "lucide-react";
 
 import Button from "../components/Button";
@@ -17,7 +19,6 @@ import StatusBadge from "../components/StatusBadge";
 import Modal from "../components/Modal";
 import MapView from "../components/MapView";
 import EscalationFlow from "../components/EscalationFlow";
-import ResponseTimeline from "../components/timeline";
 
 import incidentData from "../data/incidents.json";
 import hospitalData from "../data/hospitals.json";
@@ -28,8 +29,6 @@ import { assessSeverity } from "../logic/severityEngine";
 import { findBestHospital } from "../logic/hospitalMatcher";
 
 import {
-  createEscalation,
-  cancelEscalation,
   getEscalationFlow,
   findNearestAvailableResponder
 } from "../logic/escalation";
@@ -39,8 +38,7 @@ function Dashboard() {
 
   const [incident, setIncident] = useState(() => {
     try {
-      const savedIncident =
-        localStorage.getItem("lifelink_incident");
+      const savedIncident = localStorage.getItem("lifelink_incident");
 
       if (savedIncident) {
         return JSON.parse(savedIncident);
@@ -48,10 +46,7 @@ function Dashboard() {
 
       return null;
     } catch (error) {
-      console.error(
-        "Unable to load saved incident:",
-        error
-      );
+      console.error("Unable to load saved incident:", error);
 
       localStorage.removeItem("lifelink_incident");
 
@@ -61,113 +56,148 @@ function Dashboard() {
 
   const [loading, setLoading] = useState(false);
 
-  const [victimStatus, setVictimStatus] = useState(() => {
+  const [victimStatuses, setVictimStatuses] = useState(() => {
     try {
-      return localStorage.getItem(
-        "lifelink_victim_status"
-      );
+      const savedStatus = localStorage.getItem("lifelink_victim_status");
+
+      if (!savedStatus) {
+        return {};
+      }
+
+      const parsedStatus = JSON.parse(savedStatus);
+
+      if (parsedStatus && typeof parsedStatus === "object") {
+        return parsedStatus;
+      }
+
+      return { 1: parsedStatus };
     } catch (error) {
-      return null;
+      const legacyStatus = localStorage.getItem("lifelink_victim_status");
+      return legacyStatus ? { 1: legacyStatus } : {};
     }
   });
 
-  const [escalation, setEscalation] = useState(null);
-
   const [error, setError] = useState("");
 
-  /*
-   * OPEN SIMULATION MODAL
-   */
+  const processingRef = useRef(false);
 
+  /*
+   * Open the incoming signal confirmation modal.
+   */
   const handleSimulateSignal = () => {
+    if (loading) {
+      return;
+    }
+
     setError("");
     setShowModal(true);
   };
 
   /*
-   * VALIDATE INCIDENT SIGNAL
+   * Process the simulated accident signal.
    */
-
   const handleConfirmSignal = () => {
-    if (loading) {
+    if (loading || processingRef.current) {
       return;
     }
 
+    processingRef.current = true;
     setError("");
     setLoading(true);
     setShowModal(false);
 
     setTimeout(() => {
       try {
-        if (
-          !incidentData ||
-          incidentData.length === 0
-        ) {
-          throw new Error(
-            "No incident signal data is available."
-          );
+        if (!incidentData || incidentData.length === 0) {
+          throw new Error("No incident signal data is available.");
         }
 
         const signals = incidentData[0];
 
         /*
-         * CRASH DETECTION
+         * STEP 1:
+         * Validate incoming accident signals.
          */
+        const detectionResult = detectAccident(signals);
 
-        const detectionResult =
-          detectAccident(signals);
-
-        if (!detectionResult.accidentDetected) {
+        if (!detectionResult.detected) {
           throw new Error(
             "The received signals could not be validated as an accident."
           );
         }
 
         /*
-         * SEVERITY ASSESSMENT
+         * STEP 2:
+         * Assess incident severity.
          */
-
-        const severityResult =
-          assessSeverity(signals);
+        const severityResult = assessSeverity(signals);
 
         /*
-         * HOSPITAL MATCHING
-         *
-         * Uses accident GPS + severity +
-         * trauma capability + availability
+         * STEP 3:
+         * Match hospital using:
+         * - accident location
+         * - severity
+         * - trauma capability
+         * - availability
+         * - distance
          */
-
-        const bestHospitals = findBestHospital(
+        const bestHospital = findBestHospital(
           hospitalData,
           signals.location.latitude,
           signals.location.longitude,
           severityResult.severity
         );
 
-        const bestHospital =
-          bestHospitals?.[0] || null;
+        /*
+         * STEP 4:
+         * Find nearest available verified responder.
+         */
+        const nearestResponder = findNearestAvailableResponder(
+          responderData
+        );
 
         /*
-         * FIND NEAREST AVAILABLE RESPONDER
+         * STEP 5:
+         * Create complete incident object.
          */
-
-        const nearestResponder =
-          findNearestAvailableResponder(
-            responderData
-          );
-
-        /*
-         * CREATE INCIDENT
-         */
-
         const newIncident = {
           ...signals,
           ...detectionResult,
           ...severityResult,
-          hospital: bestHospital,
-          responder: nearestResponder
+
+          hospital: bestHospital || null,
+          responder: nearestResponder || null,
+
+          victims: [
+            {
+              id: 1,
+              name: "Victim 1",
+              severity: severityResult.severity,
+              status: "Awaiting Response",
+              hospital: bestHospital || null,
+              responder: nearestResponder || null
+            },
+            {
+              id: 2,
+              name: "Victim 2",
+              severity: "Moderate",
+              status: "Awaiting Response",
+              hospital: bestHospital || null,
+              responder: null
+            }
+          ],
+
+          createdAt: new Date().toISOString(),
+
+          responseStatus: "Incident Validated",
+
+          escalationStatus: "Pending"
         };
 
+        /*
+         * STEP 6:
+         * Save incident.
+         */
         setIncident(newIncident);
 
         localStorage.setItem(
@@ -175,172 +205,166 @@ function Dashboard() {
           JSON.stringify(newIncident)
         );
 
-        setVictimStatus(null);
-        setEscalation(null);
+        /*
+         * Reset victim response for every new incident.
+         */
+        setVictimStatuses({});
 
-        localStorage.removeItem(
-          "lifelink_victim_status"
-        );
+        localStorage.removeItem("lifelink_victim_status");
 
         setLoading(false);
       } catch (err) {
-        console.error(
-          "Incident processing error:",
-          err
-        );
+        console.error("Incident processing error:", err);
 
         setError(
           "Unable to process the incident signal. Please try again."
         );
 
         setLoading(false);
+      } finally {
+        processingRef.current = false;
       }
     }, 800);
   };
 
   /*
-   * VICTIM RESPONSE
+   * Handle an individual victim confirmation.
+   * Each victim has an independent response.
    */
-
-  const handleVictimResponse = (status) => {
-    setVictimStatus(status);
-
-    localStorage.setItem(
-      "lifelink_victim_status",
-      status
-    );
-
-    if (status === "safe") {
-      const cancelled =
-        cancelEscalation();
-
-      setEscalation(cancelled);
-
+  const handleVictimResponse = (victimId, status) => {
+    if (!incident) {
       return;
     }
 
-    if (status === "no-response") {
-      const newEscalation =
-        createEscalation(responderData);
+    const updatedVictimStatuses = {
+      ...victimStatuses,
+      [victimId]: status
+    };
 
-      setEscalation(newEscalation);
-    }
+    const updatedVictims = (incident.victims || []).map((victim) => {
+      if (victim.id !== victimId) {
+        return victim;
+      }
+
+      const statusText =
+        status === "safe"
+          ? "Safe"
+          : status === "need-help"
+            ? "Needs Help"
+            : "No Response";
+
+      return {
+        ...victim,
+        status: statusText
+      };
+    });
+
+    setVictimStatuses(updatedVictimStatuses);
+
+    localStorage.setItem(
+      "lifelink_victim_status",
+      JSON.stringify(updatedVictimStatuses)
+    );
+
+    const escalationExists = Object.values(
+      updatedVictimStatuses
+    ).some(
+      (statusValue) =>
+        statusValue === "need-help" ||
+        statusValue === "no-response"
+    );
+
+    const allVictimsSafe =
+      (incident.victims || []).length > 0 &&
+      (incident.victims || []).every(
+        (victim) =>
+          updatedVictimStatuses[victim.id] === "safe"
+      );
+
+    const updatedIncident = {
+      ...incident,
+      victims: updatedVictims,
+      victimStatuses: updatedVictimStatuses,
+      responseStatus: allVictimsSafe
+        ? "All Victims Confirmed Safe"
+        : escalationExists
+          ? "Emergency Escalation Active"
+          : "Victim Response Pending",
+      escalationStatus: allVictimsSafe
+        ? "Cancelled"
+        : escalationExists
+          ? "Active"
+          : "Pending"
+    };
+
+    setIncident(updatedIncident);
+
+    localStorage.setItem(
+      "lifelink_incident",
+      JSON.stringify(updatedIncident)
+    );
   };
 
   /*
-   * RESET
+   * Reset complete demo state.
    */
-
   const handleResetIncident = () => {
     setIncident(null);
-    setVictimStatus(null);
-    setEscalation(null);
+    setVictimStatuses({});
     setError("");
+    setLoading(false);
+    setShowModal(false);
+    processingRef.current = false;
 
-    localStorage.removeItem(
-      "lifelink_incident"
-    );
-
-    localStorage.removeItem(
-      "lifelink_victim_status"
-    );
+    localStorage.removeItem("lifelink_incident");
+    localStorage.removeItem("lifelink_victim_status");
   };
 
   /*
-   * ESCALATION STEPS
+   * Determine whether escalation should be displayed.
    */
+  const escalationActive = Object.values(
+    victimStatuses
+  ).some(
+    (status) =>
+      status === "no-response" ||
+      status === "need-help"
+  );
 
-  const escalationSteps =
-    escalation
-      ? getEscalationFlow(escalation)
-      : [];
+  const allVictimsSafe =
+    Boolean(incident?.victims?.length) &&
+    incident.victims.every(
+      (victim) => victimStatuses[victim.id] === "safe"
+    );
 
   /*
-   * RESPONSE TIMELINE
+   * Get escalation steps for the selected responder.
    */
-
-  const responseEvents = [
-    {
-      title: "Accident detected",
-      description:
-        "Incident signal successfully validated.",
-      time: incident
-        ? "Completed"
-        : ""
-    },
-
-    {
-      title: "Location acquired",
-      description:
-        incident
-          ? `GPS location: ${incident.location.latitude}, ${incident.location.longitude}`
-          : "Waiting for incident location.",
-      time: incident
-        ? "Completed"
-        : "Pending"
-    },
-
-    {
-      title: "Hospital selected",
-      description:
-        incident?.hospital
-          ? `${incident.hospital.name} selected based on emergency requirements.`
-          : "Hospital selection pending.",
-      time: incident?.hospital
-        ? "Completed"
-        : "Pending"
-    },
-
-    {
-      title: "Contact notified",
-      description:
-        victimStatus === "no-response"
-          ? "Emergency contact notification initiated."
-          : victimStatus === "safe"
-          ? "Escalation cancelled because victim responded."
-          : "Waiting for victim confirmation.",
-      time:
-        victimStatus === "no-response"
-          ? "Completed"
-          : victimStatus === "safe"
-          ? "Cancelled"
-          : "Pending"
-    },
-
-    {
-      title: "Responder assigned",
-      description:
-        escalation?.responder
-          ? `${escalation.responder.name} assigned for emergency response.`
-          : victimStatus === "safe"
-          ? "Responder assignment cancelled."
-          : "Waiting for escalation.",
-      time:
-        escalation?.assigned
-          ? "Completed"
-          : victimStatus === "safe"
-          ? "Cancelled"
-          : "Pending"
-    }
-  ];
+  const escalationSteps = incident
+    ? getEscalationFlow(incident.responder)
+    : [];
 
   return (
     <div className="dashboard-page">
 
-      {/* HEADER */}
+      {/* =====================================================
+          HEADER
+      ====================================================== */}
 
       <div className="dashboard-header">
+
         <div>
           <p className="dashboard-label">
             EMERGENCY RESPONSE SYSTEM
           </p>
 
           <h1>
-  LIFELINK Emergency Dashboard
-</h1>
+            LIFELINK Emergency Dashboard
+          </h1>
+
           <p>
-            Intelligent incident detection
-            and emergency coordination.
+            Intelligent incident detection and
+            emergency coordination.
           </p>
         </div>
 
@@ -348,21 +372,24 @@ function Dashboard() {
           status="System Active"
           type="success"
         />
+
       </div>
 
 
-      {/* SIMULATION CONTROL */}
+      {/* =====================================================
+          SIMULATION CONTROL
+      ====================================================== */}
 
       <div className="emergency-action">
+
         <div>
           <h2>
             Incident Signal Simulation
           </h2>
 
           <p>
-            Demo control: generate simulated
-            incoming signals from authorized
-            connected sources.
+            Demo control: generate simulated incoming
+            signals from authorized connected sources.
           </p>
         </div>
 
@@ -376,14 +403,19 @@ function Dashboard() {
             ? "Validating..."
             : "Simulate Incoming Signal"}
         </Button>
+
       </div>
 
 
-      {/* ERROR */}
+      {/* =====================================================
+          ERROR
+      ====================================================== */}
 
       {error && (
         <Card title="Processing Error">
+
           <div className="empty-state">
+
             <AlertTriangle size={40} />
 
             <h3>
@@ -396,19 +428,26 @@ function Dashboard() {
 
             <Button
               onClick={handleSimulateSignal}
+              disabled={loading}
             >
               Try Again
             </Button>
+
           </div>
+
         </Card>
       )}
 
 
-      {/* LOADING */}
+      {/* =====================================================
+          LOADING
+      ====================================================== */}
 
       {loading && (
         <Card title="Signal Validation">
+
           <div className="empty-state">
+
             <Activity size={40} />
 
             <h3>
@@ -416,21 +455,28 @@ function Dashboard() {
             </h3>
 
             <p>
-              LIFELINK is analyzing the
-              simulated signal set.
+              LIFELINK is analyzing the simulated
+              signal set.
             </p>
+
           </div>
+
         </Card>
       )}
 
 
-      {/* NO INCIDENT */}
+      {/* =====================================================
+          NO INCIDENT
+      ====================================================== */}
 
       {!loading &&
         !incident &&
         !error && (
+
           <Card title="Waiting for Incident Signal">
+
             <div className="empty-state">
+
               <Radio size={40} />
 
               <h3>
@@ -441,177 +487,243 @@ function Dashboard() {
                 Use the demo control to simulate
                 an incoming incident signal.
               </p>
+
             </div>
+
           </Card>
+
         )}
 
 
-      {/* INCIDENT */}
+      {/* =====================================================
+          ACTIVE INCIDENT
+      ====================================================== */}
 
       {!loading &&
         incident &&
-        incident.accidentDetected && (
+        incident.detected && (
+
           <>
 
-            {/* SIGNAL SOURCE */}
+            {/* =================================================
+                SIGNAL SOURCE
+            ================================================== */}
 
             <Card title="Incident Signal Source">
+
               <div className="info-row">
+
                 <Radio size={24} />
 
                 <div>
+
                   <strong>
                     Signal Source:{" "}
-                    {incident.signalSource}
+                    {incident.signalSource ||
+                      "Simulated Vehicle + Phone Sensors"}
                   </strong>
 
                   <p>
-                    LIFELINK received simulated
-                    signals representing data from
-                    authorized connected sources.
+                    LIFELINK received simulated signals
+                    representing data from authorized
+                    connected sources.
                   </p>
+
                 </div>
+
               </div>
 
               <StatusBadge
                 status="Simulated"
                 type="info"
               />
+
             </Card>
 
 
-            {/* MAIN GRID */}
+            {/* =================================================
+                MAIN GRID
+            ================================================== */}
 
             <div className="dashboard-grid">
 
-              {/* SIGNAL VALIDATION */}
+              {/* ===============================================
+                  VALIDATION
+              ================================================ */}
 
               <Card title="Signal Validation">
+
                 <div className="info-row">
+
                   <Activity size={22} />
 
                   <div>
+
                     <strong>
                       Incident Signal Validated
                     </strong>
 
                     <p>
-                      {incident.signalCount}{" "}
-                      signals indicate a
-                      possible accident.
+                      {incident.signalsConfirmed ??
+                        incident.signalCount ??
+                        incident.detectedSignals?.length ??
+                        0}{" "}
+                      signals indicate a possible
+                      accident.
                     </p>
+
                   </div>
+
                 </div>
 
                 <StatusBadge
                   status="Validated"
                   type="success"
                 />
+
+                <p className="assessment-text">
+                  Detection confidence:{" "}
+                  {incident.confidence ?? 0}%
+                </p>
+
               </Card>
 
 
-              {/* SEVERITY */}
+              {/* ===============================================
+                  SEVERITY
+              ================================================ */}
 
               <Card title="Severity Assessment">
+
                 <div className="info-row">
+
                   <AlertTriangle size={22} />
 
                   <div>
+
                     <strong>
-                      {incident.severity}
+                      {incident.severity || "UNKNOWN"}
                     </strong>
 
                     <p>
-                      Confidence:{" "}
-                      {incident.confidence}%
+                      Risk score:{" "}
+                      {incident.score ?? 0}
                     </p>
+
                   </div>
+
                 </div>
 
                 <StatusBadge
-                  status={incident.severity}
-                  type="danger"
+                  status={incident.severity || "UNKNOWN"}
+                  type={
+                    incident.severity === "CRITICAL"
+                      ? "danger"
+                      : incident.severity === "MODERATE"
+                        ? "warning"
+                        : "success"
+                  }
                 />
 
                 <p className="assessment-text">
-                  {incident.reason}
+                  {incident.reason ||
+                    "Severity was assessed using rule-based signal analysis."}
                 </p>
+
               </Card>
 
 
-              {/* LOCATION */}
+              {/* ===============================================
+                  LOCATION
+              ================================================ */}
 
               <Card title="Incident Location">
+
                 <div className="info-row">
+
                   <MapPin size={22} />
 
                   <div>
+
                     <strong>
-                      Location: Simulated GPS
+                      Location:{" "}
+                      {incident.location?.status ||
+                        "Simulated GPS"}
                     </strong>
 
                     <p>
                       Latitude:{" "}
-                      {incident.location.latitude}
+                      {incident.location?.latitude}
                     </p>
 
                     <p>
                       Longitude:{" "}
-                      {incident.location.longitude}
+                      {incident.location?.longitude}
                     </p>
+
                   </div>
+
                 </div>
 
                 <StatusBadge
                   status="Simulated"
                   type="info"
                 />
+
               </Card>
 
 
-              {/* HOSPITAL */}
+              {/* ===============================================
+                  HOSPITAL
+              ================================================ */}
 
               <Card title="Recommended Hospital">
+
                 {incident.hospital ? (
+
                   <>
+
                     <div className="info-row">
+
                       <Hospital size={22} />
 
                       <div>
+
                         <strong>
                           {incident.hospital.name}
                         </strong>
 
                         <p>
-                          {incident.hospital.distance}{" "}
-                          km away • Trauma Level{" "}
+                          {incident.hospital.distance} km away
+                          {" • "}
+                          Trauma Level{" "}
                           {incident.hospital.traumaLevel}
                         </p>
+
                       </div>
+
                     </div>
 
                     <StatusBadge
-                      status={
-                        incident.hospital.availability
-                          ? "Available"
-                          : "Unavailable"
-                      }
-                      type={
-                        incident.hospital.availability
-                          ? "success"
-                          : "danger"
-                      }
+                      status="Mock Data"
+                      type="info"
                     />
 
-                    <p className="assessment-text">
-                      Specialties:{" "}
-                      {incident.hospital.specialties.join(
-                        ", "
-                      )}
-                    </p>
+                    {incident.hospital.specialties && (
+                      <p className="assessment-text">
+                        Specialties:{" "}
+                        {incident.hospital.specialties.join(
+                          ", "
+                        )}
+                      </p>
+                    )}
+
                   </>
+
                 ) : (
+
                   <div className="empty-state">
+
                     <Hospital size={32} />
 
                     <h3>
@@ -622,20 +734,30 @@ function Dashboard() {
                       No available hospital matches
                       the emergency requirements.
                     </p>
+
                   </div>
+
                 )}
+
               </Card>
 
 
-              {/* RESPONDER */}
+              {/* ===============================================
+                  RESPONDER
+              ================================================ */}
 
               <Card title="Nearest Verified Responder">
+
                 {incident.responder ? (
+
                   <>
+
                     <div className="info-row">
+
                       <ShieldCheck size={22} />
 
                       <div>
+
                         <strong>
                           {incident.responder.name}
                         </strong>
@@ -645,14 +767,15 @@ function Dashboard() {
                         </p>
 
                         <p>
-                          {incident.responder.distance}{" "}
-                          km away
+                          {incident.responder.distance} km away
                         </p>
+
                       </div>
+
                     </div>
 
                     <StatusBadge
-                      status={incident.responder.status}
+                      status="Available"
                       type="success"
                     />
 
@@ -660,9 +783,13 @@ function Dashboard() {
                       Selected automatically from
                       available verified responders.
                     </p>
+
                   </>
+
                 ) : (
+
                   <div className="empty-state">
+
                     <ShieldCheck size={32} />
 
                     <h3>
@@ -673,41 +800,48 @@ function Dashboard() {
                       No verified responder is
                       currently available.
                     </p>
+
                   </div>
+
                 )}
+
               </Card>
 
             </div>
 
 
-            {/* MAP */}
+            {/* =================================================
+                MAP
+            ================================================== */}
 
             <Card title="Incident Location Map">
+
               <MapView
-                latitude={
-                  incident.location.latitude
-                }
-                longitude={
-                  incident.location.longitude
-                }
+                latitude={incident.location?.latitude}
+                longitude={incident.location?.longitude}
                 hospitals={hospitalData}
-                recommendedHospital={
-                  incident.hospital
-                }
+                recommendedHospital={incident.hospital}
               />
+
             </Card>
 
 
-            {/* SIGNAL SUMMARY */}
+            {/* =================================================
+                SIGNAL SUMMARY
+            ================================================== */}
 
             <Card title="Received Signal Summary">
+
               <div className="signal-list">
-                {incident.detectedSignals.map(
+
+                {incident.detectedSignals?.map(
                   (signal, index) => (
+
                     <div
                       className="signal-item"
-                      key={index}
+                      key={`${signal}-${index}`}
                     >
+
                       <span>
                         {signal}
                       </span>
@@ -716,182 +850,316 @@ function Dashboard() {
                         status="Detected"
                         type="danger"
                       />
+
                     </div>
+
                   )
                 )}
+
               </div>
+
             </Card>
 
 
-            {/* VICTIM CONFIRMATION */}
+            {/* =================================================
+                VICTIM CONFIRMATION
+            ================================================== */}
 
             <Card title="Victim Confirmation">
 
-              {!victimStatus && (
-                <EscalationFlow
-                  escalation={null}
-                  onSafe={() =>
-                    handleVictimResponse("safe")
-                  }
-                  onNoResponse={() =>
-                    handleVictimResponse(
-                      "no-response"
-                    )
-                  }
-                />
-              )}
+              <div className="info-row">
 
+                <Users size={24} />
 
-              {victimStatus === "safe" && (
-                <div className="info-row">
-                  <UserCheck size={24} />
+                <div>
 
-                  <div>
-                    <strong>
-                      Victim Responded
-                    </strong>
+                  <strong>
+                    Confirm the status of each victim
+                  </strong>
 
-                    <p>
-                      The victim has indicated
-                      that they are safe and
-                      responsive.
-                    </p>
-                  </div>
+                  <p>
+                    Each injured person has a separate
+                    response. LIFELINK escalates only
+                    the victims who need emergency help
+                    or do not respond.
+                  </p>
+
                 </div>
-              )}
 
+              </div>
 
-              {victimStatus === "no-response" && (
-                <>
-                  <div className="info-row">
-                    <UserX size={24} />
+              <div className="signal-list">
 
-                    <div>
-                      <strong>
-                        No Response Detected
-                      </strong>
+                {(incident.victims || [
+                  {
+                    id: 1,
+                    name: "Victim 1",
+                    severity: incident.severity
+                  },
+                  {
+                    id: 2,
+                    name: "Victim 2",
+                    severity: "Moderate"
+                  }
+                ]).map((victim) => {
+                  const status = victimStatuses[victim.id];
 
-                      <p>
-                        LIFELINK has started the
-                        emergency escalation workflow.
-                      </p>
+                  return (
+                    <div
+                      className="signal-item"
+                      key={victim.id}
+                      style={{
+                        display: "block",
+                        width: "100%"
+                      }}
+                    >
+
+                      <div>
+
+                        <strong>
+                          {victim.name}
+                        </strong>
+
+                        <p>
+                          Severity: {victim.severity}
+                        </p>
+
+                      </div>
+
+                      {!status && (
+                        <div className="modal-actions">
+
+                          <Button
+                            onClick={() =>
+                              handleVictimResponse(
+                                victim.id,
+                                "safe"
+                              )
+                            }
+                          >
+                            <UserCheck size={18} />
+                            I&apos;m Safe
+                          </Button>
+
+                          <Button
+                            onClick={() =>
+                              handleVictimResponse(
+                                victim.id,
+                                "need-help"
+                              )
+                            }
+                          >
+                            <LifeBuoy size={18} />
+                            I Need Help
+                          </Button>
+
+                          <Button
+                            onClick={() =>
+                              handleVictimResponse(
+                                victim.id,
+                                "no-response"
+                              )
+                            }
+                          >
+                            <UserX size={18} />
+                            No Response
+                          </Button>
+
+                        </div>
+                      )}
+
+                      {status && (
+                        <div className="info-row">
+
+                          {status === "safe" ? (
+                            <UserCheck size={22} />
+                          ) : status === "need-help" ? (
+                            <LifeBuoy size={22} />
+                          ) : (
+                            <UserX size={22} />
+                          )}
+
+                          <div>
+
+                            <strong>
+                              {status === "safe"
+                                ? "Victim Confirmed Safe"
+                                : status === "need-help"
+                                  ? "Victim Requested Emergency Help"
+                                  : "No Response Detected"}
+                            </strong>
+
+                            <p>
+                              {status === "safe"
+                                ? "Emergency escalation is not required for this victim."
+                                : "Emergency escalation is active for this victim."}
+                            </p>
+
+                          </div>
+
+                        </div>
+                      )}
+
                     </div>
-                  </div>
+                  );
+                })}
 
-                  <EscalationFlow
-                    escalation={escalation}
-                    steps={escalationSteps}
-                  />
-                </>
-              )}
+              </div>
 
             </Card>
 
 
-            {/* RESPONSE TIMELINE */}
+            {/* =================================================
+                ESCALATION
+            ================================================== */}
 
-            <Card title="Emergency Response Timeline">
+            {escalationActive && (
 
-              <ResponseTimeline
-                events={responseEvents}
-              />
+              <Card title="Emergency Escalation">
 
-            </Card>
+                <p className="assessment-text">
+
+                  "One or more victims require emergency assistance. LIFELINK demonstrates escalation through emergency contacts, verified responders and emergency dispatch."
+
+                </p>
+
+                <EscalationFlow
+                  steps={escalationSteps}
+                  escalation={{
+                    status: "active"
+                  }}
+                />
+
+              </Card>
+
+            )}
 
 
-            {/* RESPONSE STATUS */}
+            {/* =================================================
+                RESPONSE STATUS
+            ================================================== */}
 
             <Card title="Emergency Response Status">
 
               <div className="info-row">
+
                 <ShieldCheck size={22} />
 
                 <div>
 
                   <strong>
-                    {victimStatus === "safe"
-                      ? "Escalation cancelled"
-                      : victimStatus === "no-response"
-                      ? escalation?.assigned
-                        ? "Responder assigned"
-                        : "Emergency escalation active"
-                      : "Awaiting victim confirmation"}
+                    {allVictimsSafe
+                      ? "All Victims Safe"
+                      : escalationActive
+                        ? "Emergency Response Active"
+                        : "Victim Responses Pending"}
                   </strong>
 
                   <p>
-                    {victimStatus === "safe"
-                      ? "Victim confirmed safety. No emergency escalation was required."
-                      : victimStatus === "no-response"
-                      ? escalation?.assigned
-                        ? "Emergency contact notified and verified responder assigned."
-                        : "LIFELINK is processing the emergency escalation workflow."
-                      : "Waiting for victim response before escalation."}
+
+                    {allVictimsSafe
+                      ? "Both victims have confirmed they are safe. Emergency escalation has been cancelled."
+                      : escalationActive
+                        ? "Emergency contacts, responder coordination and dispatch simulation are active for the victims who need help."
+                        : "Incident validated successfully. Waiting for each victim to provide an individual response."}
+
                   </p>
 
                 </div>
+
               </div>
 
               <StatusBadge
                 status={
-                  victimStatus === "safe"
-                    ? "Cancelled"
-                    : victimStatus === "no-response"
-                    ? "Escalating"
-                    : "Awaiting Response"
+                  allVictimsSafe
+                    ? "Completed"
+                    : escalationActive
+                      ? "Escalation Active"
+                      : "Response Pending"
                 }
                 type={
-                  victimStatus === "safe"
-                    ? "default"
-                    : victimStatus === "no-response"
-                    ? "danger"
-                    : "info"
+                  allVictimsSafe
+                    ? "success"
+                    : escalationActive
+                      ? "danger"
+                      : "info"
                 }
               />
 
             </Card>
 
 
-            {/* PROTOTYPE NOTICE */}
+            {/* =================================================
+                PROTOTYPE NOTICE
+            ================================================== */}
 
             <Card title="Prototype Data Notice">
+
               <p className="assessment-text">
+
                 Location: Simulated GPS
+
                 <br />
+
                 Signal Source: Simulated
+
                 <br />
+
                 Hospital Availability: Mock Data
+
                 <br />
+
                 Responder Availability: Mock Data
+
                 <br />
+
                 Dispatch: Simulation
+
+                <br />
+
+                Estimated response times are simulated
+                and do not guarantee real-world arrival.
+
               </p>
+
             </Card>
 
 
-            {/* RESET */}
+            {/* =================================================
+                RESET
+            ================================================== */}
 
             <div className="modal-actions">
+
               <Button
                 onClick={handleResetIncident}
               >
                 Reset Demo Incident
               </Button>
+
             </div>
 
           </>
+
         )}
 
 
-      {/* INCOMING SIGNAL MODAL */}
+      {/* =====================================================
+          INCOMING SIGNAL MODAL
+      ====================================================== */}
 
       <Modal
         isOpen={showModal}
         title="Incoming Incident Signal"
-        onClose={() =>
-          setShowModal(false)
-        }
+        onClose={() => {
+          if (!loading) {
+            setShowModal(false);
+          }
+        }}
       >
+
         <div className="modal-alert">
+
           <Radio size={40} />
 
           <h3>
@@ -899,30 +1167,31 @@ function Dashboard() {
           </h3>
 
           <p>
-            LIFELINK has received a simulated
-            signal set from an authorized
-            connected source.
+            LIFELINK has received a simulated signal
+            set from an authorized connected source.
           </p>
 
           <StatusBadge
             status="Simulation"
             type="info"
           />
+
         </div>
+
 
         <div className="modal-actions">
 
           <Button
-            onClick={() =>
-              setShowModal(false)
-            }
+            onClick={() => setShowModal(false)}
+            disabled={loading}
           >
             Cancel
           </Button>
 
+
           <Button
             onClick={handleConfirmSignal}
-            disabled={loading}
+            disabled={loading || processingRef.current}
           >
             {loading
               ? "Validating..."
@@ -930,6 +1199,7 @@ function Dashboard() {
           </Button>
 
         </div>
+
       </Modal>
 
     </div>

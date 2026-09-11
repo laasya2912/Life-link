@@ -1,15 +1,52 @@
-export function detectAccident(signals) {
+const SIGNAL_THRESHOLDS = {
+  impactForce: 70,
+  suddenDeceleration: 70,
+  orientationChange: 70
+};
+
+export function validateSignals(signals) {
+  if (!signals || typeof signals !== "object") {
+    throw new Error("Invalid sensor signals");
+  }
+
+  return {
+    impactForce: Number(signals.impactForce) || 0,
+    suddenDeceleration:
+      Number(signals.suddenDeceleration) || 0,
+    suddenStop: Boolean(signals.suddenStop),
+    orientationChange:
+      Number(signals.orientationChange) || 0,
+    airbagTriggered: Boolean(signals.airbagTriggered)
+  };
+}
+
+export function detectAccident(sensorSignals) {
+  const signals = validateSignals(sensorSignals);
+
   const detectedSignals = [];
 
-  if (signals.impactForce >= 70) {
+  if (
+    signals.impactForce >=
+    SIGNAL_THRESHOLDS.impactForce
+  ) {
     detectedSignals.push("Impact Force");
   }
 
-  if (signals.suddenDeceleration >= 70) {
+  if (
+    signals.suddenDeceleration >=
+    SIGNAL_THRESHOLDS.suddenDeceleration
+  ) {
     detectedSignals.push("Sudden Deceleration");
   }
 
-  if (signals.orientationChange >= 70) {
+  if (signals.suddenStop) {
+    detectedSignals.push("Sudden Stop");
+  }
+
+  if (
+    signals.orientationChange >=
+    SIGNAL_THRESHOLDS.orientationChange
+  ) {
     detectedSignals.push("Orientation Change");
   }
 
@@ -17,11 +54,34 @@ export function detectAccident(signals) {
     detectedSignals.push("Airbag Trigger");
   }
 
-  const accidentDetected = detectedSignals.length >= 2;
+  const signalCount = detectedSignals.length;
+
+  const accidentDetected = signalCount >= 2;
+
+  const signalWeights = {
+    "Impact Force": 25,
+    "Sudden Deceleration": 25,
+    "Sudden Stop": 15,
+    "Orientation Change": 15,
+    "Airbag Trigger": 20
+  };
+
+  const confidence = Math.min(
+    detectedSignals.reduce(
+      (total, signal) =>
+        total + (signalWeights[signal] || 0),
+      0
+    ),
+    100
+  );
 
   return {
+    detected: accidentDetected,
     accidentDetected,
+    confidence,
+    signalsConfirmed: signalCount,
+    signalCount,
     detectedSignals,
-    signalCount: detectedSignals.length
+    signals
   };
 }

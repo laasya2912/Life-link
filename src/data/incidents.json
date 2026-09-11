@@ -5,6 +5,7 @@
     "sourceStatus": "Simulated",
     "impactForce": 92,
     "suddenDeceleration": 88,
+    "suddenStop": true,
     "orientationChange": 95,
     "airbagTriggered": true,
     "location": {
