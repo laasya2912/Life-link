@@ -117,7 +117,7 @@ function Dashboard() {
         const detectionResult =
           detectAccident(signals);
 
-        if (!detectionResult.accidentDetected) {
+        if (!detectionResult.detected) {
           throw new Error(
             "The received signals could not be validated as an accident."
           );
@@ -336,8 +336,9 @@ function Dashboard() {
           </p>
 
           <h1>
-  LIFELINK Emergency Dashboard
-</h1>
+            LIFELINK Emergency Dashboard
+          </h1>
+
           <p>
             Intelligent incident detection
             and emergency coordination.
@@ -349,7 +350,6 @@ function Dashboard() {
           type="success"
         />
       </div>
-
 
       {/* SIMULATION CONTROL */}
 
@@ -378,7 +378,6 @@ function Dashboard() {
         </Button>
       </div>
 
-
       {/* ERROR */}
 
       {error && (
@@ -403,7 +402,6 @@ function Dashboard() {
         </Card>
       )}
 
-
       {/* LOADING */}
 
       {loading && (
@@ -422,7 +420,6 @@ function Dashboard() {
           </div>
         </Card>
       )}
-
 
       {/* NO INCIDENT */}
 
@@ -445,12 +442,11 @@ function Dashboard() {
           </Card>
         )}
 
-
       {/* INCIDENT */}
 
       {!loading &&
         incident &&
-        incident.accidentDetected && (
+        incident.detected && (
           <>
 
             {/* SIGNAL SOURCE */}
@@ -479,7 +475,6 @@ function Dashboard() {
               />
             </Card>
 
-
             {/* MAIN GRID */}
 
             <div className="dashboard-grid">
@@ -496,7 +491,7 @@ function Dashboard() {
                     </strong>
 
                     <p>
-                      {incident.signalCount}{" "}
+                      {incident.signalsConfirmed}{" "}
                       signals indicate a
                       possible accident.
                     </p>
@@ -508,7 +503,6 @@ function Dashboard() {
                   type="success"
                 />
               </Card>
-
 
               {/* SEVERITY */}
 
@@ -538,7 +532,6 @@ function Dashboard() {
                 </p>
               </Card>
 
-
               {/* LOCATION */}
 
               <Card title="Incident Location">
@@ -567,7 +560,6 @@ function Dashboard() {
                   type="info"
                 />
               </Card>
-
 
               {/* HOSPITAL */}
 
@@ -626,7 +618,6 @@ function Dashboard() {
                 )}
               </Card>
 
-
               {/* RESPONDER */}
 
               <Card title="Nearest Verified Responder">
@@ -679,7 +670,6 @@ function Dashboard() {
 
             </div>
 
-
             {/* MAP */}
 
             <Card title="Incident Location Map">
@@ -696,7 +686,6 @@ function Dashboard() {
                 }
               />
             </Card>
-
 
             {/* SIGNAL SUMMARY */}
 
@@ -722,7 +711,6 @@ function Dashboard() {
               </div>
             </Card>
 
-
             {/* VICTIM CONFIRMATION */}
 
             <Card title="Victim Confirmation">
@@ -741,7 +729,6 @@ function Dashboard() {
                 />
               )}
 
-
               {victimStatus === "safe" && (
                 <div className="info-row">
                   <UserCheck size={24} />
@@ -759,7 +746,6 @@ function Dashboard() {
                   </div>
                 </div>
               )}
-
 
               {victimStatus === "no-response" && (
                 <>
@@ -787,17 +773,13 @@ function Dashboard() {
 
             </Card>
 
-
             {/* RESPONSE TIMELINE */}
 
             <Card title="Emergency Response Timeline">
-
               <ResponseTimeline
                 events={responseEvents}
               />
-
             </Card>
-
 
             {/* RESPONSE STATUS */}
 
@@ -850,7 +832,6 @@ function Dashboard() {
 
             </Card>
 
-
             {/* PROTOTYPE NOTICE */}
 
             <Card title="Prototype Data Notice">
@@ -867,7 +848,6 @@ function Dashboard() {
               </p>
             </Card>
 
-
             {/* RESET */}
 
             <div className="modal-actions">
@@ -880,7 +860,6 @@ function Dashboard() {
 
           </>
         )}
-
 
       {/* INCOMING SIGNAL MODAL */}
 
