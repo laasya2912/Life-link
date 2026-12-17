@@ -27,7 +27,8 @@ from app.routes import (
     notifications,
     staff,
     coordinator,
-    dispatch
+    dispatch,
+    voice_demo
 )
 
 
@@ -37,6 +38,7 @@ Base.metadata.create_all(bind=engine)
 
 # Initialize FastAPI
 app = FastAPI(
+    lifespan=voice_demo.lifespan,
     title="LifeLink AI Backend",
     description="Intelligent Emergency Response System",
     version="1.0.0"
@@ -76,6 +78,7 @@ app.include_router(notifications.router)
 app.include_router(staff.router)
 app.include_router(coordinator.router)
 app.include_router(dispatch.router)
+app.include_router(voice_demo.router)
 
 
 # Root Endpoint

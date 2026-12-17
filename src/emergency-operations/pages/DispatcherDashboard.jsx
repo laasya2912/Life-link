@@ -1,3 +1,4 @@
+import { VoiceQueue } from "../../components/VoiceVerification";
 import DispatcherControls from "../components/DispatcherControls.jsx";
 import DispatcherIncidentMonitor from "../components/DispatcherIncidentMonitor.jsx";
 
@@ -138,6 +139,8 @@ export default function DispatcherDashboard() {
         local prototype records, not an actual
         emergency dispatch network.
       </div>
+
+      <VoiceQueue />
 
       <div className="eo-dispatcher-stats">
 
