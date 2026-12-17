@@ -1,0 +1,853 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f7fa;
+  color: #142033;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+button {
+  font: inherit;
+}
+
+.eo-header {
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 18px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.eo-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #dc2626;
+}
+
+.eo-brand h2 {
+  margin: 0;
+  color: #142033;
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+
+.eo-brand span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.eo-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.eo-demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff7ed;
+  color: #9a3412;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.eo-container {
+  max-width: 1280px;
+  margin: auto;
+  padding: 32px 24px;
+}
+
+.eo-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.eo-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #64748b;
+}
+
+.eo-heading h1 {
+  font-size: clamp(26px, 4vw, 36px);
+  margin: 8px 0;
+}
+
+.eo-heading p,
+.eo-panel-heading p {
+  color: #64748b;
+}
+
+.eo-demo-notice {
+  padding: 12px 16px;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.eo-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.eo-stat-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  padding: 22px;
+  border-radius: 15px;
+  box-shadow: 0 3px 12px #14203306;
+}
+
+.eo-stat-icon {
+  display: inline-flex;
+  padding: 11px;
+  border-radius: 12px;
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.eo-stat-card p {
+  color: #64748b;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.eo-stat-card h2 {
+  font-size: 26px;
+  margin: 0;
+}
+
+.eo-panel {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 15px #14203305;
+}
+
+.eo-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.eo-panel-heading h2,
+.eo-panel-heading h3 {
+  margin: 0;
+}
+
+.eo-panel-heading h2 {
+  font-size: 20px;
+}
+
+.eo-panel-heading p {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+
+.eo-details-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.eo-details-grid span {
+  display: block;
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.eo-details-grid strong {
+  font-size: 14px;
+}
+
+.eo-status,
+.eo-severity {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.eo-status.available {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.eo-status.busy {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.eo-status.offline {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.eo-severity {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.eo-emergency-card {
+  background: #fffafa;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #dc2626;
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.eo-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  color: #475569;
+  font-size: 14px;
+}
+
+.eo-description {
+  background: #fef2f2;
+  padding: 12px;
+  border-radius: 8px;
+  color: #7f1d1d;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.eo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.eo-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s, background 0.2s;
+}
+
+.eo-button.primary {
+  background: #dc2626;
+  color: white;
+}
+
+.eo-button.green {
+  background: #15803d;
+  color: white;
+}
+
+.eo-button.secondary {
+  background: white;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.eo-button:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.eo-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.eo-button:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+.eo-empty {
+  text-align: center;
+  padding: 35px 20px;
+  color: #64748b;
+}
+
+.eo-empty h3 {
+  color: #334155;
+}
+
+.eo-active-card {
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+}
+
+.eo-message {
+  padding: 14px 16px;
+  margin: 16px 0;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.eo-message.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.eo-message.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.eo-footer {
+  text-align: center;
+  padding: 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+@media (max-width: 850px) {
+  .eo-stats-grid,
+  .eo-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .eo-header,
+  .eo-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .eo-container {
+    padding: 20px 14px;
+  }
+
+  .eo-panel,
+  .eo-stat-card {
+    padding: 16px;
+  }
+
+  .eo-stat-card h2 {
+    font-size: 20px;
+  }
+
+  .eo-actions .eo-button {
+    flex: 1;
+  }
+}
+
+.eo-workflow {
+  margin-top: 24px;
+  padding: 22px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.eo-progress-track {
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.eo-progress-fill {
+  height: 100%;
+  background: #16a34a;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.eo-workflow-note {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.eo-workflow-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 22px 0;
+}
+
+.eo-workflow-stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.eo-workflow-stage.completed {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.eo-workflow-stage.current {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.eo-workflow-stage small {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.eo-navigation-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 20px;
+}
+
+.eo-navigation-box h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1e40af;
+  margin-top: 0;
+}
+
+.eo-button.maps {
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+}
+
+.eo-waiting-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+.eo-timeline {
+  margin-top: 28px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 18px;
+}
+
+.eo-timeline-event {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  color: #15803d;
+}
+
+.eo-timeline-event strong {
+  color: #334155;
+  font-size: 14px;
+}
+
+.eo-timeline-event p {
+  color: #64748b;
+  font-size: 12px;
+  margin: 5px 0;
+}
+
+@media (max-width: 520px) {
+  .eo-workflow {
+    padding: 14px;
+  }
+
+  .eo-workflow-stage {
+    flex-wrap: wrap;
+  }
+}
+
+.eo-hospital-discovery {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  margin: 24px 0;
+  color: #0f172a;
+}
+
+.eo-discovery-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.eo-discovery-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.eo-discovery-header p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.eo-live-label {
+  background: #dcfce7;
+  color: #166534;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.eo-discovery-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 24px 0 12px;
+}
+
+.eo-discovery-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.eo-discovery-controls select {
+  padding: 11px 15px;
+  background: white;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.eo-location-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+.eo-hospital-map {
+  width: 100%;
+  height: 420px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  position: relative;
+  z-index: 0;
+}
+
+.eo-results-heading {
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+.eo-hospital-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.eo-real-hospital-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  background: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.eo-hospital-icon {
+  display: inline-flex;
+  background: #fef2f2;
+  color: #dc2626;
+  padding: 12px;
+  border-radius: 12px;
+}
+
+.eo-real-hospital-card h3 {
+  font-size: 17px;
+  margin: 14px 0;
+}
+
+.eo-real-hospital-card p {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.eo-hospital-distance {
+  color: #2563eb;
+  font-size: 26px;
+  font-weight: 700;
+  margin-top: 14px;
+}
+
+.eo-real-hospital-card small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.eo-hospital-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 14px 0;
+}
+
+.eo-real-hospital-card .eo-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  text-decoration: none;
+}
+
+.eo-discovery-note {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 12px 0;
+}
+
+@media (max-width: 600px) {
+  .eo-hospital-discovery {
+    padding: 14px;
+  }
+
+  .eo-hospital-map {
+    height: 320px;
+  }
+
+  .eo-hospital-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .eo-discovery-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+.eo-selected-route {
+  padding: 22px;
+  margin: 20px 0;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-radius: 14px;
+}
+
+.eo-selected-route h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1e40af;
+}
+
+.eo-route-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.eo-route-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.eo-route-metrics span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.eo-route-metrics strong {
+  color: #1d4ed8;
+  font-size: 20px;
+}
+
+.eo-real-hospital-card.selected {
+  border: 2px solid #2563eb;
+  background: #f8fbff;
+}
+
+.eo-selected-route p {
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.eo-selected-route .eo-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .eo-route-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .eo-route-metrics strong {
+    font-size: 18px;
+  }
+}
+
+.eo-registration-form {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.eo-registration-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.eo-registration-form input,
+.eo-registration-form select {
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.eo-registration-form input:focus,
+.eo-registration-form select:focus {
+  outline: 2px solid #93c5fd;
+  border-color: #2563eb;
+}
+
+.eo-registration-form > button {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
+.eo-registration-details {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.eo-registration-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.eo-registration-details span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.eo-registration-details strong {
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.eo-gps-panel {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 20px;
+}
+
+.eo-gps-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1e40af;
+}
+
+.eo-registration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .eo-registration-form,
+  .eo-registration-details {
+    grid-template-columns: 1fr;
+  }
+
+  .eo-registration-actions {
+    flex-direction: column;
+  }
+}
