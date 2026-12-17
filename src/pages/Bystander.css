@@ -1,0 +1,432 @@
+.ll-bystander-page {
+  max-width: 1100px;
+  margin: auto;
+  padding: 32px;
+  color: #142b42;
+}
+
+/* HERO SECTION */
+
+.ll-bystander-hero {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 38px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #142b42, #263e55);
+  color: #ffffff;
+  margin-bottom: 24px;
+}
+
+.ll-bystander-hero-icon {
+  width: 90px;
+  height: 90px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 23px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+.ll-bystander-hero span {
+  color: #5eead4;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.ll-bystander-hero h1 {
+  font-size: 34px;
+  margin: 12px 0;
+  letter-spacing: -1px;
+}
+
+.ll-bystander-hero p {
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* EMERGENCY WARNING */
+
+.ll-bystander-warning {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 17px 20px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  border-radius: 12px;
+  margin-bottom: 25px;
+}
+
+.ll-bystander-warning svg {
+  flex-shrink: 0;
+}
+
+.ll-bystander-warning p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* FORM LAYOUT */
+
+.ll-bystander-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 23px;
+}
+
+.ll-report-section {
+  background: #ffffff;
+  padding: 25px;
+  border-radius: 17px;
+  border: 1px solid #dce5ec;
+  box-shadow: 0 6px 25px rgba(15, 23, 42, 0.04);
+  min-width: 0;
+}
+
+.ll-report-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.ll-report-heading svg {
+  color: #0f766e;
+  flex-shrink: 0;
+}
+
+.ll-report-heading h2 {
+  font-size: 19px;
+  color: #142b42;
+  line-height: 1.4;
+}
+
+.ll-report-section > p {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.7;
+  margin-bottom: 17px;
+}
+
+/* FORM INPUTS */
+
+.ll-report-section label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ll-report-section input:not([type="file"]),
+.ll-report-section select,
+.ll-report-section textarea {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #dce5ec;
+  outline: none;
+  color: #142b42;
+  font-size: 14px;
+  margin-bottom: 20px;
+  transition: 0.2s ease;
+}
+
+.ll-report-section input:focus,
+.ll-report-section select:focus,
+.ll-report-section textarea:focus {
+  border-color: #0d9488;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px #0d948814;
+}
+
+.ll-report-section textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.ll-report-section input:last-child,
+.ll-report-section textarea:last-child {
+  margin-bottom: 0;
+}
+
+/* GPS LOCATION */
+
+.ll-gps-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #b2dfd6;
+  background: #e8f7f3;
+  color: #0f766e;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 10px;
+  margin-bottom: 22px;
+  transition: 0.2s ease;
+}
+
+.ll-gps-button:hover {
+  background: #ccfbf1;
+}
+
+.ll-gps-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ll-location-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-radius: 10px;
+  padding: 15px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  margin-bottom: 23px;
+}
+
+.ll-location-success svg {
+  flex-shrink: 0;
+}
+
+.ll-location-success strong {
+  font-size: 14px;
+}
+
+.ll-location-success p {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+/* PHOTO UPLOAD */
+
+.ll-photo-upload {
+  padding: 30px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  background: #f5faf9;
+  border: 2px dashed #b9d9d3;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.ll-photo-upload > svg {
+  color: #0d9488;
+}
+
+.ll-photo-upload label {
+  font-weight: 700;
+  color: #0f766e;
+  margin: 0;
+}
+
+.ll-photo-upload input[type="file"] {
+  width: 100%;
+  max-width: 270px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.ll-photo-upload input::file-selector-button {
+  border: none;
+  background: #dcefeb;
+  color: #0f766e;
+  font-weight: 600;
+  border-radius: 7px;
+  padding: 9px 12px;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+.ll-photo-upload small,
+.ll-photo-upload p {
+  font-size: 12px;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+/* ERRORS */
+
+.ll-report-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 13px;
+  grid-column: 1 / -1;
+}
+
+/* SUBMIT BUTTON */
+
+.ll-report-button {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 17px;
+  border: none;
+  border-radius: 12px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.25s ease;
+  box-shadow: 0 8px 22px #dc262622;
+}
+
+.ll-report-button:hover {
+  background: #b91c1c;
+  transform: translateY(-2px);
+}
+
+.ll-report-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ll-bystander-page button:focus-visible {
+  outline: 3px solid #0d9488;
+  outline-offset: 3px;
+}
+
+/* CONFIRMATION PAGE */
+
+.ll-report-success {
+  max-width: 650px;
+  margin: 35px auto;
+  background: #ffffff;
+  padding: 40px;
+  border: 1px solid #dce5ec;
+  border-radius: 22px;
+  text-align: center;
+  box-shadow: 0 15px 45px #142b4210;
+}
+
+.ll-report-success > svg {
+  color: #0d9488;
+  margin-bottom: 18px;
+}
+
+.ll-report-success h2 {
+  color: #142b42;
+  font-size: 28px;
+  margin-bottom: 12px;
+}
+
+.ll-report-success > p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+.ll-report-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px;
+  text-align: left;
+  background: #f8fafc;
+  border-radius: 13px;
+  padding: 22px;
+  margin: 27px 0;
+  font-size: 13px;
+}
+
+.ll-report-details span {
+  color: #64748b;
+}
+
+.ll-report-details strong {
+  color: #142b42;
+  overflow-wrap: anywhere;
+}
+
+.ll-report-success .ll-report-button {
+  background: #0f766e;
+  box-shadow: none;
+}
+
+.ll-report-success .ll-report-button:hover {
+  background: #115e59;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 750px) {
+  .ll-bystander-page {
+    padding: 18px;
+  }
+
+  .ll-bystander-form {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .ll-bystander-hero {
+    padding: 25px;
+    gap: 18px;
+  }
+
+  .ll-bystander-hero h1 {
+    font-size: 26px;
+  }
+
+  .ll-bystander-hero-icon {
+    width: 65px;
+    height: 65px;
+    border-radius: 16px;
+  }
+
+  .ll-report-success {
+    padding: 25px;
+  }
+}
+
+@media (max-width: 450px) {
+  .ll-bystander-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ll-report-section {
+    padding: 18px;
+  }
+
+  .ll-bystander-warning {
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .ll-report-details {
+    padding: 15px;
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ll-bystander-page * {
+    transition: none;
+  }
+}
