@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import {
   BrowserRouter,
   Routes,
@@ -17,37 +19,168 @@ import Register from "./pages/Register";
 import Bystander from "./pages/Bystander";
 import AIAssistant from "./pages/AIAssistant";
 
-function isLoggedIn() {
-  try {
-    const user = JSON.parse(
-      localStorage.getItem("lifelink_user")
-    );
+import {
+  getToken,
+  getCurrentUser,
+  saveSession,
+  logout
+} from "./services/api";
 
-    return Boolean(user?.name);
 
-  } catch {
-    return false;
-  }
+function useSession() {
+
+  const location = useLocation();
+
+  const token = getToken();
+
+  const [session, setSession] = useState({
+    token: null,
+    status: "checking"
+  });
+
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+
+    let active = true;
+
+    async function verifySession() {
+
+      if (!token) {
+
+        setSession({
+          token: null,
+          status: "unauthenticated"
+        });
+
+        return;
+      }
+
+      setSession({
+        token,
+        status: "checking"
+      });
+
+      try {
+
+        const user = await getCurrentUser();
+
+        if (!active || getToken() !== token) return;
+
+        saveSession({
+          access_token: token,
+          user
+        });
+
+        setSession({
+          token,
+          status: "authenticated"
+        });
+
+      } catch (error) {
+
+        if (!active) return;
+
+        setSession({
+          token,
+          status: getToken()
+            ? "error"
+            : "unauthenticated"
+        });
+
+      }
+    }
+
+    verifySession();
+
+    return () => {
+      active = false;
+    };
+
+  }, [token, location.pathname, retry]);
+
+  return {
+    status: !token
+      ? "unauthenticated"
+      : session.token !== token
+        ? "checking"
+        : session.status,
+
+    retry: () => setRetry(value => value + 1)
+  };
 }
+
+
+function SessionMessage({ session }) {
+
+  if (session.status === "error") {
+
+    return (
+      <div style={{ padding: "40px", textAlign: "center" }}>
+
+        <h3>Unable to verify your session.</h3>
+
+        <p>Check whether the backend is running.</p>
+
+        <button onClick={session.retry}>
+          Try Again
+        </button>
+
+        <button onClick={() => {
+          logout();
+          window.location.replace("/login");
+        }}>
+          Logout
+        </button>
+
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: "40px", textAlign: "center" }}>
+      Verifying your session...
+    </div>
+  );
+}
+
 
 function ProtectedRoute({ children }) {
-  useLocation();
 
-  return isLoggedIn()
-    ? children
-    : <Navigate to="/login" replace />;
+  const session = useSession();
+
+  if (session.status === "unauthenticated") {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (session.status !== "authenticated") {
+    return <SessionMessage session={session} />;
+  }
+
+  return children;
 }
+
 
 function PublicRoute({ children }) {
-  useLocation();
 
-  return isLoggedIn()
-    ? <Navigate to="/dashboard" replace />
-    : children;
+  const session = useSession();
+
+  if (session.status === "authenticated") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (session.status !== "unauthenticated") {
+    return <SessionMessage session={session} />;
+  }
+
+  return children;
 }
 
+
 function App() {
+
   return (
+
     <BrowserRouter>
 
       <Navbar />
@@ -55,8 +188,6 @@ function App() {
       <main className="main-content">
 
         <Routes>
-
-          {/* HOMEPAGE */}
 
           <Route
             path="/"
@@ -67,8 +198,6 @@ function App() {
             }
           />
 
-          {/* LOGIN */}
-
           <Route
             path="/login"
             element={
@@ -77,8 +206,6 @@ function App() {
               </PublicRoute>
             }
           />
-
-          {/* REGISTRATION */}
 
           <Route
             path="/register"
@@ -89,8 +216,6 @@ function App() {
             }
           />
 
-          {/* DASHBOARD */}
-
           <Route
             path="/dashboard"
             element={
@@ -99,8 +224,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-
-          {/* INCIDENT */}
 
           <Route
             path="/incident"
@@ -111,8 +234,6 @@ function App() {
             }
           />
 
-          {/* TRACKING */}
-
           <Route
             path="/tracking"
             element={
@@ -121,8 +242,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-
-          {/* AI ASSISTANT */}
 
           <Route
             path="/ai-assistant"
@@ -133,14 +252,10 @@ function App() {
             }
           />
 
-          {/* BYSTANDER - PUBLIC ACCESS */}
-
           <Route
             path="/bystander"
             element={<Bystander />}
           />
-
-          {/* UNKNOWN ROUTES */}
 
           <Route
             path="*"
