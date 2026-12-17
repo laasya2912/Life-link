@@ -21,7 +21,8 @@ function MapView({
   latitude,
   longitude,
   hospitals = [],
-  recommendedHospital = null
+  recommendedHospital = null,
+  locationLabel = "Accident Location"
 }) {
   return (
     <div className="map-container">
@@ -42,7 +43,7 @@ function MapView({
           radius={12}
         >
           <Popup>
-            <strong>🚨 Accident Location</strong>
+            <strong>{locationLabel}</strong>
             <br />
             Latitude: {latitude}
             <br />
