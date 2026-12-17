@@ -1,3 +1,4 @@
+import VoiceVerification from "./VoiceVerification";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -17,6 +18,7 @@ function formatDuration(seconds) {
 }
 
 function SafetyOverview({ incident, loading, allVictimsSafe, escalationActive, onSimulate, onReset }) {
+  const [voiceActive, setVoiceActive] = useState(false);
   const [rideStart, setRideStart] = useState(null);
   const [now, setNow] = useState(Date.now);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -54,11 +56,14 @@ function SafetyOverview({ incident, loading, allVictimsSafe, escalationActive, o
           <h1>{profile.name ? `Hello, ${profile.name}.` : "Your safety dashboard"}</h1>
           <p>Emergency response, journey monitoring and safety information.</p>
         </div>
-        <span className={`ll-mode ${active ? "ll-mode-active" : ""}`}><span />{stateLabel}</span>
+        <span className={`ll-mode ${active ? "ll-mode-active" : ""}`}><span />{voiceActive && !incident ? "Voice demo active" : stateLabel}</span>
       </header>
 
       <div className="ll-demo-note"><ShieldCheck size={17} /> Prototype mode — no real emergency services are contacted.</div>
 
+      <VoiceVerification blocked={Boolean(incident) || loading} onActive={setVoiceActive} />
+
+      {(!voiceActive || incident) && <>
       <div className="ll-hero-grid">
         <section className={`ll-hero ${active ? "ll-hero-active" : ""}`}>
           <div className="ll-hero-copy">
@@ -120,6 +125,8 @@ function SafetyOverview({ incident, loading, allVictimsSafe, escalationActive, o
         <h2>Connected emergency response</h2>
         <div className="ll-network-flow">{network.map(({icon: Icon,label,detail},index)=><div className="ll-network-step" key={label}><span className="ll-icon"><Icon size={22}/></span><strong>{label}</strong><small>{detail}</small>{index < network.length-1 && <ArrowRight className="ll-network-arrow" size={16}/>}</div>)}</div>
       </section>
+
+      </>}
 
       <Modal isOpen={profileOpen} title="Demo medical identity" onClose={() => setProfileOpen(false)}>
         <form className="ll-profile-form" onSubmit={e => {e.preventDefault();setProfile(draft);setProfileOpen(false);}}>

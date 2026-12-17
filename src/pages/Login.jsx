@@ -3,37 +3,72 @@ import { Link, useNavigate } from "react-router-dom";
 
 import {
   HeartPulse,
-  User,
   Phone,
-  ArrowRight
+  Lock,
+  ArrowRight,
+  Eye,
+  EyeOff
 } from "lucide-react";
+
+import {
+  loginUser,
+  saveSession
+} from "../services/api";
 
 import "./Auth.css";
 
+
 function Login() {
+
   const navigate = useNavigate();
 
-  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleLogin(e) {
+
+  async function handleLogin(e) {
+
     e.preventDefault();
 
-    if (!name.trim() || !/^[0-9]{10}$/.test(phone)) {
+    setMessage("");
+
+    if (!/^[6-9][0-9]{9}$/.test(phone)) {
+      setMessage("Enter a valid mobile number.");
       return;
     }
 
-    localStorage.setItem(
-      "lifelink_user",
-      JSON.stringify({
-        name: name.trim()
-      })
-    );
+    setLoading(true);
 
-    navigate("/dashboard", { replace: true });
+    try {
+
+      const data = await loginUser(
+        `+91${phone}`,
+        password
+      );
+
+      saveSession(data);
+
+      navigate("/dashboard", {
+        replace: true
+      });
+
+    } catch (error) {
+
+      setMessage(error.message);
+
+    } finally {
+
+      setLoading(false);
+
+    }
   }
 
+
   return (
+
     <div className="ll-auth-page">
 
       <div className="ll-auth-card">
@@ -55,24 +90,9 @@ function Login() {
 
         <form onSubmit={handleLogin}>
 
-          <label htmlFor="login-name">Full Name</label>
-
-          <div className="ll-auth-input">
-
-            <User size={20} />
-
-            <input
-              id="login-name"
-              type="text"
-              placeholder="Enter your full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-
-          </div>
-
-          <label htmlFor="login-phone">Mobile Number</label>
+          <label htmlFor="login-phone">
+            Mobile Number
+          </label>
 
           <div className="ll-auth-input">
 
@@ -85,20 +105,89 @@ function Login() {
               type="tel"
               placeholder="Enter mobile number"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) =>
+                setPhone(
+                  e.target.value.replace(/\D/g, "")
+                )
+              }
               maxLength={10}
-              pattern="[0-9]{10}"
+              pattern="[6-9][0-9]{9}"
+              autoComplete="tel-national"
               required
             />
 
           </div>
 
+          <label htmlFor="login-password">
+            Password
+          </label>
+
+          <div className="ll-auth-input">
+
+            <Lock size={20} />
+
+            <input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) =>
+                setPassword(e.target.value)
+              }
+              autoComplete="current-password"
+              required
+            />
+
+            <button
+              type="button"
+              aria-label={
+                showPassword
+                  ? "Hide password"
+                  : "Show password"
+              }
+              onClick={() =>
+                setShowPassword(!showPassword)
+              }
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center"
+              }}
+            >
+
+              {showPassword
+                ? <EyeOff size={20} />
+                : <Eye size={20} />
+              }
+
+            </button>
+
+          </div>
+
+          {message && (
+
+            <p
+              className="ll-auth-message"
+              role="alert"
+              style={{ color: "#dc2626" }}
+            >
+              {message}
+            </p>
+
+          )}
+
           <button
             className="ll-auth-button"
             type="submit"
+            disabled={loading}
           >
-            Login
+
+            {loading ? "Logging in..." : "Login"}
+
             <ArrowRight size={19} />
+
           </button>
 
         </form>

@@ -1,0 +1,41 @@
+.vv-card {
+  background: linear-gradient(115deg, #10233c, #123b4d);
+  color: #fff;
+  border-radius: 20px;
+  padding: clamp(16px, 3vw, 26px);
+  margin: 16px 0;
+  box-shadow: 0 10px 26px #112b4714;
+  text-align: left;
+  min-width: 0;
+}
+.vv-card h2 {font-size: clamp(19px, 3vw, 25px); margin: 6px 0; color: #fff; line-height: 1.35;}
+.vv-card p, .vv-card small {color: #d6e6f0; margin: 6px 0 10px; font-size: 14px; line-height: 1.6;}
+.vv-card small {display: block; font-size: 12px; color: #bccfdf; margin: 12px 0 0;}
+.vv-card .vv-prompt {font-size: 19px; color: white;}
+.vv-card [role=alert] {color: #ffe3aa;}
+.vv-card .vv-top, .vv-card .vv-actions, .vv-card .vv-tag, .vv-card .vv-location {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.vv-card .vv-top {justify-content: space-between;}
+.vv-card .vv-tag {color: #7bf3d5; text-transform: uppercase; font-size: 12px; font-weight: 700; letter-spacing: 1px;}
+.vv-card .vv-actions {margin-top: 14px;}
+.vv-card button, .vv-card select {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid #7590a4; background: #18374d; color: #fff;
+  padding: 10px 14px; min-height: 44px; font: inherit; font-size: 14px;
+  font-weight: 600; border-radius: 10px; cursor: pointer; max-width: 100%;
+}
+.vv-card button.vv-primary {background: #73efd2; border-color: #73efd2; color: #092a39;}
+.vv-card button.vv-help {background: #be2440; border-color: #ff8a99;}
+.vv-card button.vv-reset {font-size: 13px; background: transparent;}
+.vv-card button:disabled {opacity: .6; cursor: default;}
+.vv-card button:hover:not(:disabled) {filter: brightness(1.12);}
+.vv-card :focus-visible {outline: 3px solid #ffd477; outline-offset: 3px;}
+.vv-card .vv-clock {font: bold 32px monospace; color: #8effdf;}
+.vv-card .vv-location {margin: 14px 0; color: #c0d7e8; font-size: 13px;}
+.vv-card .vv-item {border-top: 1px solid #ffffff45; padding: 16px 0 0; margin-top: 16px;}
+.vv-card .vv-item strong {color: #fff;}
+@media (max-width: 540px) {
+  .vv-card .vv-actions button {width: 100%;}
+  .vv-card .vv-tag {letter-spacing: .3px; font-size: 11px;}
+}

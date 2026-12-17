@@ -9,14 +9,29 @@ import {
   ArrowRight
 } from "lucide-react";
 
+import {
+  registerUser,
+  loginUser,
+  saveSession,
+  createMedicalProfile,
+  logout
+} from "../services/api";
+
 import "./Auth.css";
 
+
 function Register() {
+
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
 
   const [contacts, setContacts] = useState([
     {
@@ -26,7 +41,9 @@ function Register() {
     }
   ]);
 
+
   const addContact = () => {
+
     setContacts([
       ...contacts,
       {
@@ -37,13 +54,17 @@ function Register() {
     ]);
   };
 
+
   const removeContact = (index) => {
+
     setContacts(
       contacts.filter((_, i) => i !== index)
     );
   };
 
+
   const updateContact = (index, field, value) => {
+
     setContacts(
       contacts.map((contact, i) =>
         i === index
@@ -53,29 +74,170 @@ function Register() {
     );
   };
 
-  const handleRegister = (e) => {
-    const handleRegister = (e) => {
-  e.preventDefault();
 
-  if (contacts.some(contact => contact.phone === phone)) {
-    setMessage("Emergency contact number must be different.");
-    return;
+  async function handleRegister(e) {
+
+    e.preventDefault();
+
+    setMessage("");
+
+    if (name.trim().length < 2) {
+
+      setMessage("Enter a valid full name.");
+      return;
+
+    }
+
+    if (!/^[6-9][0-9]{9}$/.test(phone)) {
+
+      setMessage("Enter a valid mobile number.");
+      return;
+
+    }
+
+    if (password.length < 8) {
+
+      setMessage(
+        "Password must contain at least 8 characters."
+      );
+      return;
+
+    }
+
+    if (password !== confirmPassword) {
+
+      setMessage("Passwords do not match.");
+      return;
+
+    }
+
+    if (
+      contacts.some(
+        contact => contact.phone === phone
+      )
+    ) {
+
+      setMessage(
+        "Emergency contact number must be different."
+      );
+      return;
+
+    }
+
+    if (
+      contacts.some(contact =>
+        contact.name.trim().length < 2 ||
+        !contact.relationship ||
+        !/^[6-9][0-9]{9}$/.test(contact.phone)
+      )
+    ) {
+
+      setMessage(
+        "Enter valid emergency contact details."
+      );
+      return;
+
+    }
+
+    const contactNumbers = contacts.map(
+      contact => contact.phone
+    );
+
+    if (
+      new Set(contactNumbers).size !== contactNumbers.length
+    ) {
+
+      setMessage(
+        "Emergency contact numbers must be unique."
+      );
+      return;
+
+    }
+
+    setLoading(true);
+
+    let created = false;
+
+    try {
+
+      // 1. Register citizen
+
+      await registerUser({
+
+        full_name: name.trim(),
+        email: email.trim().toLowerCase(),
+        phone: `+91${phone}`,
+        password: password
+
+      });
+
+      created = true;
+
+      setAccountCreated(true);
+
+
+      // 2. Login automatically
+
+      const data = await loginUser(
+        `+91${phone}`,
+        password
+      );
+
+      saveSession(data);
+
+
+      // 3. Save emergency contacts
+
+      await createMedicalProfile({
+
+        blood_group: "Unknown",
+
+        emergency_contacts: contacts.map(
+          contact => ({
+            name: contact.name.trim(),
+            relationship: contact.relationship,
+            phone: `+91${contact.phone}`
+          })
+        ),
+
+        emergency_sharing_enabled: false
+
+      });
+
+
+      // 4. Open dashboard
+
+      navigate("/dashboard", {
+        replace: true
+      });
+
+    } catch (error) {
+
+      if (created) {
+
+        logout();
+
+        setMessage(
+          "Account created successfully, but profile setup failed. Please login. " +
+          error.message
+        );
+
+      } else {
+
+        setMessage(error.message);
+
+      }
+
+    } finally {
+
+      setLoading(false);
+
+    }
   }
 
-  localStorage.setItem(
-    "lifelink_user",
-    JSON.stringify({
-      name: name.trim(),
-      phone,
-      emergencyContacts: contacts
-    })
-  );
-
-  navigate("/dashboard", { replace: true });
-};
-  };
 
   return (
+
     <div className="ll-auth-page">
 
       <div className="ll-auth-card ll-register-card">
@@ -91,6 +253,10 @@ function Register() {
           Set up your personal safety profile.
         </p>
 
+        <p className="ll-auth-description">
+          Demo application — use fictional details.
+        </p>
+
         <form onSubmit={handleRegister}>
 
           <label>Full Name</label>
@@ -101,19 +267,66 @@ function Register() {
             placeholder="Enter your full name"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            minLength={2}
+            maxLength={100}
             required
           />
 
-          <label>Mobile Number</label>
+          <label>Email Address</label>
+
+          <input
+            className="ll-form-input"
+            type="email"
+            placeholder="Enter your email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <label>Mobile Number (+91)</label>
 
           <input
             className="ll-form-input"
             type="tel"
             placeholder="Enter your mobile number"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) =>
+              setPhone(
+                e.target.value.replace(/\D/g, "")
+              )
+            }
             maxLength={10}
-            pattern="[0-9]{10}"
+            pattern="[6-9][0-9]{9}"
+            required
+          />
+
+          <label>Password</label>
+
+          <input
+            className="ll-form-input"
+            type="password"
+            placeholder="Minimum 8 characters"
+            value={password}
+            onChange={(e) =>
+              setPassword(e.target.value)
+            }
+            minLength={8}
+            maxLength={128}
+            autoComplete="new-password"
+            required
+          />
+
+          <label>Confirm Password</label>
+
+          <input
+            className="ll-form-input"
+            type="password"
+            placeholder="Re-enter your password"
+            value={confirmPassword}
+            onChange={(e) =>
+              setConfirmPassword(e.target.value)
+            }
+            autoComplete="new-password"
             required
           />
 
@@ -126,8 +339,8 @@ function Register() {
           </div>
 
           <p className="ll-contact-description">
-            Add a parent, friend or guardian who can be
-            contacted during an emergency.
+            Add a parent, friend or guardian who can
+            be contacted during an emergency.
           </p>
 
           {contacts.map((contact, index) => (
@@ -139,7 +352,9 @@ function Register() {
 
               <div className="ll-contact-header">
 
-                <h4>Emergency Contact {index + 1}</h4>
+                <h4>
+                  Emergency Contact {index + 1}
+                </h4>
 
                 {index > 0 && (
 
@@ -170,6 +385,8 @@ function Register() {
                     e.target.value
                   )
                 }
+                minLength={2}
+                maxLength={100}
                 required
               />
 
@@ -212,11 +429,11 @@ function Register() {
                   updateContact(
                     index,
                     "phone",
-                    e.target.value
+                    e.target.value.replace(/\D/g, "")
                   )
                 }
                 maxLength={10}
-                pattern="[0-9]{10}"
+                pattern="[6-9][0-9]{9}"
                 required
               />
 
@@ -236,22 +453,34 @@ function Register() {
 
           </button>
 
+          {message && (
+
+            <p
+              className="ll-auth-message"
+              role="alert"
+              style={{ color: "#dc2626" }}
+            >
+              {message}
+            </p>
+
+          )}
+
           <button
             className="ll-auth-button"
             type="submit"
+            disabled={loading || accountCreated}
           >
 
-            Create Account
+            {loading
+              ? "Creating Account..."
+              : accountCreated
+                ? "Account Created"
+                : "Create Account"
+            }
 
             <ArrowRight size={19} />
 
           </button>
-
-          {message && (
-            <p className="ll-auth-message" role="status">
-              {message}
-            </p>
-          )}
 
         </form>
 
