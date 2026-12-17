@@ -30,6 +30,10 @@ manager_access = require_roles(
 )
 
 
+# ==============================
+# REQUEST SCHEMAS
+# ==============================
+
 class AmbulanceAssignment(BaseModel):
     ambulance_id: UUID
 
@@ -50,6 +54,10 @@ class HandoverData(BaseModel):
     notes: str = Field(min_length=3, max_length=2000)
 
 
+# ==============================
+# HELPER FUNCTIONS
+# ==============================
+
 def get_incident(db, incident_id):
 
     incident = db.query(Incident).filter(
@@ -58,6 +66,12 @@ def get_incident(db, incident_id):
 
     if not incident:
         raise HTTPException(404, "Incident not found")
+
+    if not incident.is_simulated:
+        raise HTTPException(
+            403,
+            "Only simulated incidents supported"
+        )
 
     return incident
 
@@ -82,6 +96,27 @@ def require_status(incident, expected):
             f"Expected {expected.value}, "
             f"current status is {incident.status.value}"
         )
+
+
+def get_assigned_ambulance(db, workflow, incident):
+
+    ambulance = db.query(Ambulance).filter(
+        Ambulance.id == workflow.ambulance_id
+    ).with_for_update().first()
+
+    if not ambulance:
+        raise HTTPException(404, "Ambulance not found")
+
+    if (
+        ambulance.current_incident_id != incident.id
+        or not ambulance.is_simulated
+    ):
+        raise HTTPException(
+            409,
+            "Ambulance is not assigned to this incident"
+        )
+
+    return ambulance
 
 
 def update_status(db, incident, user, new_status, title):
@@ -111,7 +146,9 @@ def success_response(incident):
     }
 
 
-# 1. Assign Ambulance
+# ==============================
+# 1. ASSIGN AMBULANCE
+# ==============================
 
 @router.post("/{incident_id}/assign-ambulance")
 def assign_ambulance(
@@ -128,6 +165,16 @@ def assign_ambulance(
         IncidentStatus.SOS_TRIGGERED
     )
 
+    existing_workflow = db.query(EmergencyWorkflow).filter(
+        EmergencyWorkflow.incident_id == incident.id
+    ).first()
+
+    if existing_workflow:
+        raise HTTPException(
+            409,
+            "Use the dispatch reassignment endpoint"
+        )
+
     ambulance = db.query(Ambulance).filter(
         Ambulance.id == data.ambulance_id
     ).with_for_update().first()
@@ -140,9 +187,25 @@ def assign_ambulance(
         or ambulance.current_incident_id is not None
         or not ambulance.is_active
         or not ambulance.is_simulated
-        or not incident.is_simulated
     ):
         raise HTTPException(409, "Ambulance unavailable")
+
+    driver = (
+        db.get(User, ambulance.driver_id)
+        if ambulance.driver_id
+        else None
+    )
+
+    if (
+        not driver
+        or driver.role != UserRole.AMBULANCE_DRIVER
+        or not driver.is_active
+        or not driver.is_verified
+    ):
+        raise HTTPException(
+            409,
+            "Approved driver required"
+        )
 
     workflow = EmergencyWorkflow(
         incident_id=incident.id,
@@ -155,7 +218,9 @@ def assign_ambulance(
     ambulance.current_incident_id = incident.id
 
     update_status(
-        db, incident, user,
+        db,
+        incident,
+        user,
         IncidentStatus.AMBULANCE_ASSIGNED,
         "Ambulance Assigned"
     )
@@ -165,40 +230,13 @@ def assign_ambulance(
     return success_response(incident)
 
 
-# 2. Ambulance En Route
-
-@router.patch("/{incident_id}/en-route")
-def ambulance_en_route(
-    incident_id: UUID,
-    user: User = Depends(manager_access),
-    db: Session = Depends(get_db)
-):
-
-    incident = get_incident(db, incident_id)
-
-    require_status(
-        incident,
-        IncidentStatus.AMBULANCE_ASSIGNED
-    )
-
-    workflow = get_workflow(db, incident_id)
-
-    ambulance = db.get(Ambulance, workflow.ambulance_id)
-
-    ambulance.status = AmbulanceStatus.EN_ROUTE
-
-    update_status(
-        db, incident, user,
-        IncidentStatus.AMBULANCE_EN_ROUTE,
-        "Ambulance En Route"
-    )
-
-    db.commit()
-
-    return success_response(incident)
+# Ambulance acceptance and en-route transition
+# are handled by dispatch.py
 
 
-# 3. Ambulance Arrived
+# ==============================
+# 2. AMBULANCE ARRIVED
+# ==============================
 
 @router.patch("/{incident_id}/arrived")
 def ambulance_arrived(
@@ -216,12 +254,16 @@ def ambulance_arrived(
 
     workflow = get_workflow(db, incident_id)
 
-    ambulance = db.get(Ambulance, workflow.ambulance_id)
+    ambulance = get_assigned_ambulance(
+        db, workflow, incident
+    )
 
     ambulance.status = AmbulanceStatus.AT_SCENE
 
     update_status(
-        db, incident, user,
+        db,
+        incident,
+        user,
         IncidentStatus.AMBULANCE_ARRIVED,
         "Ambulance Arrived at Scene"
     )
@@ -231,7 +273,9 @@ def ambulance_arrived(
     return success_response(incident)
 
 
-# 4. Patient Assessment
+# ==============================
+# 3. PATIENT ASSESSMENT
+# ==============================
 
 @router.post("/{incident_id}/assessment")
 def assess_patient(
@@ -255,7 +299,9 @@ def assess_patient(
     incident.severity = data.severity
 
     update_status(
-        db, incident, user,
+        db,
+        incident,
+        user,
         IncidentStatus.PATIENT_ASSESSED,
         "Patient Assessment Completed"
     )
@@ -265,7 +311,9 @@ def assess_patient(
     return success_response(incident)
 
 
-# 5. Select Hospital
+# ==============================
+# 4. SELECT HOSPITAL
+# ==============================
 
 @router.post("/{incident_id}/select-hospital")
 def select_hospital(
@@ -284,7 +332,9 @@ def select_hospital(
 
     workflow = get_workflow(db, incident_id)
 
-    hospital = db.get(Hospital, data.hospital_id)
+    hospital = db.query(Hospital).filter(
+        Hospital.id == data.hospital_id
+    ).with_for_update().first()
 
     if not hospital:
         raise HTTPException(404, "Hospital not found")
@@ -300,7 +350,9 @@ def select_hospital(
     workflow.hospital_id = hospital.id
 
     update_status(
-        db, incident, user,
+        db,
+        incident,
+        user,
         IncidentStatus.HOSPITAL_SELECTED,
         "Hospital Selected"
     )
@@ -310,7 +362,9 @@ def select_hospital(
     return success_response(incident)
 
 
-# 6. Hospital Acceptance
+# ==============================
+# 5. HOSPITAL ACCEPTANCE
+# ==============================
 
 @router.patch("/{incident_id}/accept")
 def hospital_accept(
@@ -337,6 +391,7 @@ def hospital_accept(
         or not hospital.is_active
         or not hospital.emergency_available
         or hospital.available_beds <= 0
+        or not hospital.is_simulated
     ):
         raise HTTPException(409, "Hospital unavailable")
 
@@ -349,7 +404,9 @@ def hospital_accept(
     )
 
     update_status(
-        db, incident, user,
+        db,
+        incident,
+        user,
         IncidentStatus.HOSPITAL_ACCEPTED,
         "Hospital Accepted Patient"
     )
@@ -359,7 +416,9 @@ def hospital_accept(
     return success_response(incident)
 
 
-# 7. Start Transportation
+# ==============================
+# 6. START TRANSPORTATION
+# ==============================
 
 @router.patch("/{incident_id}/transport")
 def start_transport(
@@ -377,12 +436,16 @@ def start_transport(
 
     workflow = get_workflow(db, incident_id)
 
-    ambulance = db.get(Ambulance, workflow.ambulance_id)
+    ambulance = get_assigned_ambulance(
+        db, workflow, incident
+    )
 
     ambulance.status = AmbulanceStatus.TRANSPORTING
 
     update_status(
-        db, incident, user,
+        db,
+        incident,
+        user,
         IncidentStatus.TRANSPORTING,
         "Patient Transportation Started"
     )
@@ -392,7 +455,9 @@ def start_transport(
     return success_response(incident)
 
 
-# 8. Digital Handover
+# ==============================
+# 7. DIGITAL HANDOVER
+# ==============================
 
 @router.post("/{incident_id}/handover")
 def digital_handover(
@@ -413,10 +478,14 @@ def digital_handover(
 
     workflow.handover_notes = data.notes
 
-    workflow.handover_at = datetime.now(timezone.utc)
+    workflow.handover_at = datetime.now(
+        timezone.utc
+    )
 
     update_status(
-        db, incident, user,
+        db,
+        incident,
+        user,
         IncidentStatus.HANDOVER_COMPLETED,
         "Digital Patient Handover Completed"
     )
@@ -426,7 +495,9 @@ def digital_handover(
     return success_response(incident)
 
 
-# 9. Complete Emergency
+# ==============================
+# 8. COMPLETE EMERGENCY
+# ==============================
 
 @router.patch("/{incident_id}/complete")
 def complete_emergency(
@@ -444,9 +515,9 @@ def complete_emergency(
 
     workflow = get_workflow(db, incident_id)
 
-    ambulance = db.query(Ambulance).filter(
-        Ambulance.id == workflow.ambulance_id
-    ).with_for_update().first()
+    ambulance = get_assigned_ambulance(
+        db, workflow, incident
+    )
 
     ambulance.status = AmbulanceStatus.AVAILABLE
 
@@ -458,7 +529,9 @@ def complete_emergency(
     workflow.completed_at = now
 
     update_status(
-        db, incident, user,
+        db,
+        incident,
+        user,
         IncidentStatus.COMPLETED,
         "Emergency Response Completed"
     )
@@ -468,7 +541,9 @@ def complete_emergency(
     return success_response(incident)
 
 
-# 10. Get Workflow Details
+# ==============================
+# 9. GET WORKFLOW DETAILS
+# ==============================
 
 @router.get("/{incident_id}")
 def workflow_details(
@@ -492,7 +567,10 @@ def workflow_details(
 
     workflow = get_workflow(db, incident_id)
 
-    ambulance = db.get(Ambulance, workflow.ambulance_id)
+    ambulance = db.get(
+        Ambulance,
+        workflow.ambulance_id
+    )
 
     hospital = (
         db.get(Hospital, workflow.hospital_id)
@@ -500,31 +578,46 @@ def workflow_details(
         else None
     )
 
+    active_assignment = (
+        ambulance is not None
+        and ambulance.current_incident_id == incident.id
+        and incident.status not in [
+            IncidentStatus.SOS_TRIGGERED,
+            IncidentStatus.COMPLETED,
+            IncidentStatus.CANCELLED
+        ]
+    )
+
     response = {
         "incident_id": incident.id,
         "status": incident.status.value,
         "severity": incident.severity,
+
         "ambulance": {
             "id": ambulance.id,
             "name": ambulance.ambulance_name,
             "latitude": ambulance.latitude,
             "longitude": ambulance.longitude,
             "status": ambulance.status.value
-        },
+        } if active_assignment else None,
+
         "hospital": {
             "id": hospital.id,
             "name": hospital.name,
             "latitude": hospital.latitude,
             "longitude": hospital.longitude
         } if hospital else None,
+
         "hospital_accepted": workflow.hospital_accepted,
         "assigned_at": workflow.assigned_at,
         "completed_at": workflow.completed_at,
-        "is_simulated": True
+        "is_simulated": incident.is_simulated
     }
 
     if is_manager or incident.patient_id == user.id:
+
         response["assessment"] = workflow.patient_assessment
+
         response["handover_notes"] = workflow.handover_notes
 
     return response

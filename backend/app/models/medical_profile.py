@@ -34,7 +34,7 @@ class MedicalProfile(Base):
 
     date_of_birth = Column(Date, nullable=True)
 
-    blood_group = Column(String(5), nullable=True)
+    blood_group = Column(String(10), nullable=True)
 
     allergies = Column(JSONB, default=list, nullable=False)
 
