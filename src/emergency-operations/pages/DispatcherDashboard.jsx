@@ -1,3 +1,4 @@
+import DispatcherControls from "../components/DispatcherControls.jsx";
 import DispatcherIncidentMonitor from "../components/DispatcherIncidentMonitor.jsx";
 
 import { useState, useEffect } from "react";
@@ -248,7 +249,9 @@ export default function DispatcherDashboard() {
 
       <DispatcherIncidentMonitor overview={overview} />
 
-      <div className="eo-dispatcher-resources">
+      <DispatcherControls overview={overview} />
+
+<div className="eo-dispatcher-resources">
 
         <section className="eo-dispatcher-panel">
 

@@ -1,3 +1,4 @@
+import { resetHospitalCoordination } from "./hospitalCoordinationService.js";
 import { createHandoverConfirmation } from "./handoverConfirmationService.js";
 import {
   getAcceptedHospitalRequest,
@@ -108,6 +109,7 @@ export function declineEmergency(requestId) {
 }
 
 export function resetOperationsDemo() {
+  resetHospitalCoordination();
   ambulance = structuredClone(mockAmbulance);
   requests = structuredClone(mockEmergencyRequests);
   hospitals = structuredClone(mockHospitals);
