@@ -13,10 +13,11 @@ import {
 } from "lucide-react";
 
 import Button from "../components/Button";
+import SafetyOverview from "../components/SafetyOverview";
+import "./Dashboard.css";
 import Card from "../components/Card";
 import StatusBadge from "../components/StatusBadge";
 import Modal from "../components/Modal";
-import MapView from "../components/MapView";
 import EscalationFlow from "../components/EscalationFlow";
 
 import incidentData from "../data/incidents.json";
@@ -396,64 +397,14 @@ function Dashboard() {
   return (
     <div className="dashboard-page">
 
-      {/* =====================================================
-          HEADER
-      ====================================================== */}
-
-      <div className="dashboard-header">
-        <div>
-          <p className="dashboard-label">
-            EMERGENCY RESPONSE SYSTEM
-          </p>
-
-          <h1>
-            LIFELINK Emergency Dashboard
-          </h1>
-
-          <p>
-            Intelligent incident detection and
-            emergency coordination.
-          </p>
-        </div>
-
-        <StatusBadge
-          status="System Active"
-          type="success"
-        />
-      </div>
-
-
-      {/* =====================================================
-          SIMULATION CONTROL
-      ====================================================== */}
-
-      <div className="emergency-action">
-        <div>
-          <h2>
-            Incident Signal Simulation
-          </h2>
-
-          <p>
-            Demo control: generate simulated incoming
-            signals from authorized connected sources.
-          </p>
-        </div>
-
-        <Button
-          onClick={handleSimulateSignal}
-          disabled={
-            loading ||
-            processingRef.current
-          }
-        >
-          <Radio size={18} />
-
-          {loading
-            ? "Validating..."
-            : "Simulate Incoming Signal"}
-        </Button>
-      </div>
-
+      <SafetyOverview
+        incident={incident}
+        loading={loading}
+        allVictimsSafe={allVictimsSafe}
+        escalationActive={escalationActive}
+        onSimulate={handleSimulateSignal}
+        onReset={handleResetIncident}
+      />
 
       {/* =====================================================
           ERROR
@@ -507,34 +458,6 @@ function Dashboard() {
           </div>
         </Card>
       )}
-
-
-      {/* =====================================================
-          NO INCIDENT
-      ====================================================== */}
-
-      {!loading &&
-        !incident &&
-        !error && (
-          <Card title="Waiting for Incident Signal">
-
-            <div className="empty-state">
-
-              <Radio size={40} />
-
-              <h3>
-                No active incident
-              </h3>
-
-              <p>
-                Use the demo control to simulate
-                an incoming incident signal.
-              </p>
-
-            </div>
-
-          </Card>
-        )}
 
 
       {/* =====================================================
@@ -850,28 +773,6 @@ function Dashboard() {
               </Card>
 
             </div>
-
-
-            {/* =================================================
-                MAP
-            ================================================== */}
-
-            <Card title="Incident Location Map">
-
-              <MapView
-                latitude={
-                  incident.location?.latitude
-                }
-                longitude={
-                  incident.location?.longitude
-                }
-                hospitals={hospitalData}
-                recommendedHospital={
-                  incident.hospital
-                }
-              />
-
-            </Card>
 
 
             {/* =================================================
@@ -1265,10 +1166,7 @@ function Dashboard() {
 
           <Button
             onClick={handleConfirmSignal}
-            disabled={
-              loading ||
-              processingRef.current
-            }
+            disabled={loading}
           >
             {loading
               ? "Validating..."
