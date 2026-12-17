@@ -45,6 +45,12 @@ class PatientAssessment(BaseModel):
     injuries: list[str] = Field(default_factory=list)
     observations: str = Field(default="", max_length=2000)
 
+    heart_rate: int | None = Field(default=None, ge=0, le=300)
+    systolic_bp: int | None = Field(default=None, ge=0, le=300)
+    diastolic_bp: int | None = Field(default=None, ge=0, le=200)
+    spo2: float | None = Field(default=None, ge=0, le=100)
+    respiratory_rate: int | None = Field(default=None, ge=0, le=150)
+    temperature: float | None = Field(default=None, ge=20, le=50)
 
 class HospitalSelection(BaseModel):
     hospital_id: UUID
