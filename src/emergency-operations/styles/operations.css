@@ -851,3 +851,826 @@ button {
     flex-direction: column;
   }
 }
+
+/* ======================================
+   PATIENT ASSESSMENT MODULE
+====================================== */
+
+.eo-assessment {
+  margin-top: 24px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.eo-assessment h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #0f172a;
+  font-size: 21px;
+}
+
+.eo-assessment h3 {
+  margin-top: 25px;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 16px;
+  color: #334155;
+}
+
+.eo-assessment-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.eo-assessment-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.eo-assessment-grid input,
+.eo-assessment-grid select,
+.eo-assessment-grid textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #0f172a;
+  font: inherit;
+  transition: border-color 0.2s;
+}
+
+.eo-assessment-grid textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.eo-assessment-grid input:focus,
+.eo-assessment-grid select:focus,
+.eo-assessment-grid textarea:focus {
+  outline: 2px solid #93c5fd;
+  border-color: #2563eb;
+}
+
+.eo-assessment > p {
+  line-height: 1.7;
+  font-size: 14px;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.eo-assessment form > .eo-button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 15px;
+}
+
+.eo-assessment .eo-hospital-warning {
+  margin-top: 18px;
+}
+
+.eo-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 35px 20px;
+  color: #64748b;
+}
+
+.eo-empty-state h3 {
+  color: #334155;
+  margin-bottom: 5px;
+}
+
+.eo-details-grid span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+
+  .eo-assessment {
+    padding: 14px;
+  }
+
+  .eo-assessment h2 {
+    font-size: 18px;
+  }
+
+  .eo-assessment-grid {
+    grid-template-columns: 1fr;
+  }
+
+}
+
+/* =====================================
+   GOLDEN HOUR MONITOR
+===================================== */
+
+.eo-golden-hour {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid #fecaca;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.eo-golden-hour h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #991b1b;
+}
+
+.eo-golden-hour h3 {
+  margin-top: 25px;
+  color: #334155;
+  font-size: 16px;
+}
+
+.eo-golden-timers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin: 22px 0;
+}
+
+.eo-golden-timer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+}
+
+.eo-golden-timer.reference {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.eo-golden-timer span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.eo-golden-timer strong {
+  font-size: clamp(24px, 4vw, 38px);
+  font-variant-numeric: tabular-nums;
+  color: #dc2626;
+}
+
+.eo-golden-timer.reference strong {
+  color: #334155;
+}
+
+.eo-golden-timer small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.eo-golden-progress {
+  height: 12px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.eo-golden-fill {
+  height: 100%;
+  background: #f59e0b;
+  transition: width 0.5s ease;
+}
+
+.eo-golden-fill.exceeded {
+  background: #dc2626;
+}
+
+.eo-golden-progress-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.eo-golden-milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eo-golden-milestone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+
+.eo-golden-milestone > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.eo-golden-milestone strong {
+  font-size: 13px;
+  color: #334155;
+}
+
+.eo-golden-milestone small,
+.eo-golden-milestone > span {
+  font-size: 12px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .eo-golden-hour {
+    padding: 14px;
+  }
+
+  .eo-golden-timers {
+    grid-template-columns: 1fr;
+  }
+
+  .eo-golden-milestone {
+    padding: 10px;
+  }
+}
+
+/* =====================================
+   PATIENT HANDOVER REPORT
+===================================== */
+
+.eo-handover {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.eo-handover h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1e40af;
+}
+
+.eo-handover-preview {
+  margin: 20px 0;
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  color: #334155;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+.eo-handover-ai {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  margin-top: 20px;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  border-radius: 10px;
+  color: #6d28d9;
+}
+
+.eo-handover-ai p {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.eo-handover .eo-registration-actions {
+  margin: 18px 0;
+}
+
+@media (max-width: 600px) {
+  .eo-handover {
+    padding: 14px;
+  }
+
+  .eo-handover-preview {
+    padding: 12px;
+    font-size: 12px;
+  }
+}
+
+/* =====================================
+   CLINICAL HOSPITAL MATCHING
+===================================== */
+
+.eo-clinical-matching {
+  margin-top: 24px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+}
+
+.eo-clinical-matching h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1e40af;
+}
+
+.eo-clinical-matching h3 {
+  margin-top: 18px;
+  color: #334155;
+}
+
+.eo-capability-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.eo-capability-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.eo-capability-option input {
+  width: 17px;
+  height: 17px;
+  accent-color: #2563eb;
+}
+
+.eo-matching-results {
+  margin-top: 25px;
+}
+
+.eo-matching-recommended {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  margin: 18px 0;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  color: #166534;
+}
+
+.eo-matching-recommended h3 {
+  margin: 8px 0;
+  color: #166534;
+}
+
+.eo-matching-recommended p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.eo-matching-hospital {
+  padding: 18px;
+  margin: 12px 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.eo-matching-hospital h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.eo-matching-hospital p {
+  font-size: 13px;
+  color: #475569;
+}
+
+.eo-matching-hospital.excluded {
+  background: #f8fafc;
+}
+
+.eo-matching-hospital.excluded li {
+  margin: 6px 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.eo-capability-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0;
+}
+
+.eo-capability-tags span {
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .eo-clinical-matching {
+    padding: 14px;
+  }
+
+  .eo-capability-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =====================================
+   OPERATIONS NAVIGATION
+===================================== */
+
+.eo-operations-nav {
+  padding: 20px 28px;
+  background: #0f172a;
+  color: #ffffff;
+  border-bottom: 3px solid #2563eb;
+}
+
+.eo-operations-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1400px;
+  margin: auto;
+}
+
+.eo-operations-brand strong {
+  display: block;
+  font-size: 22px;
+}
+
+.eo-operations-brand small {
+  display: block;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+.eo-operations-brand .eo-demo-badge {
+  margin-left: auto;
+}
+
+.eo-operations-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 1400px;
+  margin: 22px auto 0;
+}
+
+.eo-nav-tab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 18px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eo-nav-tab.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.eo-app [hidden] {
+  display: none !important;
+}
+
+/* =====================================
+   HOSPITAL DASHBOARD
+===================================== */
+
+.eo-hospital-dashboard {
+  margin: 24px 0;
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+}
+
+.eo-hospital-dashboard h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1e40af;
+}
+
+.eo-hospital-dashboard h3 {
+  margin: 20px 0 14px;
+  color: #334155;
+}
+
+.eo-hospital-form {
+  margin: 24px 0;
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.eo-hospital-form .eo-assessment-grid {
+  margin-bottom: 20px;
+}
+
+.eo-hospital-form label {
+  color: #334155;
+  font-weight: 500;
+}
+
+.eo-hospital-form input:not([type="checkbox"]) {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  margin-top: 7px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  color: #0f172a;
+}
+
+.eo-hospital-profile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  margin: 22px 0;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.eo-hospital-profile h3 {
+  margin: 0 0 6px;
+}
+
+.eo-hospital-profile p {
+  margin: 5px 0;
+  color: #475569;
+}
+
+.eo-hospital-profile small {
+  color: #92400e;
+}
+
+.eo-hospital-stat-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.eo-hospital-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.eo-hospital-stat svg {
+  color: #2563eb;
+}
+
+.eo-hospital-stat span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.eo-hospital-stat strong {
+  color: #0f172a;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eo-hospital-stat small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.eo-hospital-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 35px 20px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+}
+
+.eo-hospital-empty p {
+  max-width: 450px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.eo-registration-details strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .eo-operations-nav {
+    padding: 16px;
+  }
+
+  .eo-nav-tab {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .eo-hospital-dashboard {
+    padding: 14px;
+  }
+
+  .eo-hospital-form {
+    padding: 12px;
+  }
+
+  .eo-hospital-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* HOSPITAL RESPONSE CONTROLS */
+
+.eo-response-controls {
+  padding: 20px;
+  margin-top: 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.eo-response-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.eo-response-accept,
+.eo-response-reject {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eo-response-accept {
+  background: #15803d;
+}
+
+.eo-response-reject {
+  background: #dc2626;
+}
+
+.eo-response-accept:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.eo-response-result {
+  margin: 16px 0;
+  padding: 20px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.eo-response-result p {
+  margin: 8px 0;
+}
+
+.eo-response-status {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.eo-response-status.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.eo-response-status.accepted {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.eo-response-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (max-width: 600px) {
+  .eo-response-actions button {
+    width: 100%;
+  }
+}
+/* HOSPITAL TRANSPORTATION */
+
+.eo-transportation {
+  margin: 24px 0;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+}
+
+.eo-transportation h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1e40af;
+}
+
+.eo-transport-destination {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  margin: 20px 0;
+  background: #eff6ff;
+  border-radius: 10px;
+  color: #1d4ed8;
+}
+
+.eo-transport-destination h3 {
+  margin: 6px 0;
+}
+
+.eo-transport-destination p {
+  color: #475569;
+}
+
+.eo-transportation a {
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .eo-transportation {
+    padding: 14px;
+  }
+}

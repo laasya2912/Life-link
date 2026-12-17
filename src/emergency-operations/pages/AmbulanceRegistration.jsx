@@ -421,7 +421,6 @@ export default function AmbulanceRegistration() {
                 Go Offline
               </button>
             </div>
-          </div>
         </>
       )}
 

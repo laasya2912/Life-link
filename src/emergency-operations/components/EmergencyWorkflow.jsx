@@ -1,4 +1,8 @@
+import PatientAssessment from "./PatientAssessment.jsx";
 
+import {
+  submitPatientAssessment,
+} from "../services/operationsService.js";
 import {
   CheckCircle,
   Circle,
@@ -219,4 +223,18 @@ export default function EmergencyWorkflow({
       </div>
     </section>
   );
+  {emergency.status === S.ARRIVED_AT_SCENE && (
+  <PatientAssessment
+    key={emergency.id}
+    emergency={emergency}
+    onSubmit={(assessment) => {
+      submitPatientAssessment(
+        emergency.id,
+        assessment
+      );
+
+      onStatusUpdate();
+    }}
+  />
+)}
 }

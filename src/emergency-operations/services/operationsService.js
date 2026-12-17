@@ -1,9 +1,14 @@
 import {
+  getAcceptedHospitalRequest,
+} from "./hospitalCoordinationService.js";
+
+import {
   EMERGENCY_STATUS as S,
   validateTransition,
   getAllowedTransitions,
   isTerminalStatus,
 } from "../logic/emergencyWorkflow.js";
+
 import {
   mockAmbulance,
   mockEmergencyRequests,
@@ -28,11 +33,10 @@ export function getHospitals() {
 
 export function getActiveEmergency() {
   const active = requests.find(
-    (request) =>
+    request =>
       request.ambulanceId === ambulance.id &&
-      !["Pending", "Declined", "Completed"].includes(
-        request.status
-      )
+      !["Pending", "Declined", "Completed", "Cancelled"]
+        .includes(request.status)
   );
 
   return active ? structuredClone(active) : null;
@@ -62,7 +66,7 @@ export function acceptEmergency(requestId) {
   }
 
   const request = requests.find(
-    (item) => item.id === requestId
+    item => item.id === requestId
   );
 
   if (!request || request.status !== "Pending") {
@@ -85,7 +89,7 @@ export function acceptEmergency(requestId) {
 
 export function declineEmergency(requestId) {
   const request = requests.find(
-    (item) => item.id === requestId
+    item => item.id === requestId
   );
 
   if (!request || request.status !== "Pending") {
@@ -117,7 +121,7 @@ const ambulanceControlledStages = Object.freeze([
 
 export function getAvailableEmergencyActions(requestId) {
   const request = requests.find(
-    (item) => item.id === requestId
+    item => item.id === requestId
   );
 
   if (!request) {
@@ -129,13 +133,13 @@ export function getAvailableEmergencyActions(requestId) {
   }
 
   return getAllowedTransitions(request.status).filter(
-    (status) => ambulanceControlledStages.includes(status)
+    status => ambulanceControlledStages.includes(status)
   );
 }
 
 export function updateEmergencyStatus(requestId, nextStatus) {
   const request = requests.find(
-    (item) => item.id === requestId
+    item => item.id === requestId
   );
 
   if (!request) {
@@ -180,7 +184,7 @@ export function updateEmergencyStatus(requestId, nextStatus) {
 
 export function getEmergencyTimeline(requestId) {
   const request = requests.find(
-    (item) => item.id === requestId
+    item => item.id === requestId
   );
 
   if (!request) {
@@ -188,4 +192,141 @@ export function getEmergencyTimeline(requestId) {
   }
 
   return structuredClone(request.timeline);
+}
+
+export function submitPatientAssessment(requestId, assessment) {
+  const request = requests.find(
+    item => item.id === requestId
+  );
+
+  if (!request) {
+    throw new Error("Emergency request not found.");
+  }
+
+  if (request.ambulanceId !== ambulance.id) {
+    throw new Error(
+      "Emergency is not assigned to this ambulance."
+    );
+  }
+
+  if (ambulance.status !== "Busy") {
+    throw new Error("No active ambulance assignment.");
+  }
+
+  if (request.status !== S.ARRIVED_AT_SCENE) {
+    throw new Error(
+      "Assessment requires arrival at the scene."
+    );
+  }
+
+  if (
+    !assessment?.id ||
+    assessment.incidentId !== request.incidentId ||
+    assessment.isSimulation !== true ||
+    assessment.officiallyVerified !== false
+  ) {
+    throw new Error("Invalid prototype assessment.");
+  }
+
+  validateTransition(
+    request.status,
+    S.PATIENT_ASSESSED
+  );
+
+  const timestamp = new Date().toISOString();
+
+  request.assessment = structuredClone(assessment);
+  request.status = S.PATIENT_ASSESSED;
+  request.updatedAt = timestamp;
+
+  request.timeline.push({
+    status: S.PATIENT_ASSESSED,
+    timestamp,
+    assessmentId: assessment.id,
+    source: "paramedic_demo",
+    isSimulation: true,
+  });
+
+  return structuredClone(request);
+}
+
+export function confirmHospitalForEmergency(requestId) {
+  const request = requests.find(
+    item => item.id === requestId
+  );
+
+  if (!request) {
+    throw new Error("Emergency request not found.");
+  }
+
+  if (request.isSimulation !== true) {
+    throw new Error("Only simulation supported.");
+  }
+
+  if (
+    request.ambulanceId !== ambulance.id ||
+    ambulance.status !== "Busy"
+  ) {
+    throw new Error("Invalid ambulance assignment.");
+  }
+
+  if (request.status !== S.PATIENT_ASSESSED) {
+    throw new Error(
+      "Emergency is not awaiting hospital confirmation."
+    );
+  }
+
+  const coordination = getAcceptedHospitalRequest(
+    request.incidentId
+  );
+
+  if (!coordination) {
+    throw new Error("Hospital acceptance is required.");
+  }
+
+  if (
+    coordination.emergencyRequestId !== request.id ||
+    coordination.ambulanceId !== request.ambulanceId ||
+    coordination.isSimulation !== true
+  ) {
+    throw new Error(
+      "Hospital coordination assignment mismatch."
+    );
+  }
+
+  validateTransition(
+    request.status,
+    S.HOSPITAL_CONFIRMED
+  );
+
+  const timestamp = new Date().toISOString();
+
+  request.confirmedHospital = {
+    id: coordination.hospitalId,
+    name: coordination.hospitalName,
+
+    location: coordination.hospitalLocation
+      ? structuredClone(coordination.hospitalLocation)
+      : null,
+
+    coordinationRequestId: coordination.id,
+    confirmedAt: coordination.respondedAt,
+    confirmedBy: coordination.respondedBy,
+    officiallyVerified: false,
+    isSimulation: true,
+  };
+
+  request.status = S.HOSPITAL_CONFIRMED;
+  request.updatedAt = timestamp;
+
+  request.timeline.push({
+    status: S.HOSPITAL_CONFIRMED,
+    timestamp,
+    hospitalId: coordination.hospitalId,
+    coordinationRequestId: coordination.id,
+    source: "hospital_coordination_demo",
+    isSimulation: true,
+  });
+
+  return structuredClone(request);
 }
