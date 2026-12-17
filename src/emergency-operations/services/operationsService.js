@@ -1,3 +1,4 @@
+import { createHandoverConfirmation } from "./handoverConfirmationService.js";
 import {
   getAcceptedHospitalRequest,
 } from "./hospitalCoordinationService.js";
@@ -329,4 +330,146 @@ export function confirmHospitalForEmergency(requestId) {
   });
 
   return structuredClone(request);
+}
+
+
+export function confirmPatientHandover(requestId, input) {
+  const request = requests.find(
+    item => item.id === requestId
+  );
+
+  if (!request) {
+    throw new Error("Emergency request not found.");
+  }
+
+  if (
+    request.ambulanceId !== ambulance.id ||
+    ambulance.status !== "Busy"
+  ) {
+    throw new Error("Invalid ambulance assignment.");
+  }
+
+  validateTransition(
+    request.status,
+    S.HANDED_OVER
+  );
+
+  const confirmation =
+    createHandoverConfirmation(request, input);
+
+  request.handoverConfirmation = confirmation;
+  request.status = S.HANDED_OVER;
+  request.updatedAt = confirmation.receivedAt;
+
+  request.timeline.push({
+    status: S.HANDED_OVER,
+    timestamp: confirmation.receivedAt,
+    hospitalId: confirmation.hospitalId,
+    handoverId: confirmation.id,
+    receivedBy: confirmation.receivedBy,
+    source: "hospital_handover_demo",
+    isSimulation: true,
+  });
+
+  return structuredClone(request);
+}
+
+
+export function completeEmergency(requestId, input) {
+  const request = requests.find(
+    item => item.id === requestId
+  );
+
+  if (!request) {
+    throw new Error("Emergency request not found.");
+  }
+
+  if (request.isSimulation !== true) {
+    throw new Error("Only simulation supported.");
+  }
+
+  if (request.status === S.COMPLETED) {
+    throw new Error("Emergency already completed.");
+  }
+
+  if (
+    request.ambulanceId !== ambulance.id ||
+    ambulance.status !== "Busy"
+  ) {
+    throw new Error("Invalid ambulance assignment.");
+  }
+
+  if (request.status !== S.HANDED_OVER) {
+    throw new Error("Patient handover must be completed first.");
+  }
+
+  const handover = request.handoverConfirmation;
+
+  if (
+    !handover ||
+    handover.patientReceived !== true ||
+    handover.incidentId !== request.incidentId ||
+    handover.emergencyRequestId !== request.id ||
+    handover.ambulanceId !== ambulance.id ||
+    handover.hospitalId !== request.confirmedHospital?.id ||
+    handover.isSimulation !== true
+  ) {
+    throw new Error("Valid handover confirmation required.");
+  }
+
+  const completedBy = input?.completedBy?.trim();
+
+  if (!completedBy) {
+    throw new Error("Completing staff name required.");
+  }
+
+  if (input.confirmCompletion !== true) {
+    throw new Error("Completion must be acknowledged.");
+  }
+
+  validateTransition(request.status, S.COMPLETED);
+
+  const timestamp = new Date().toISOString();
+
+  request.completion = {
+    id: "COMPLETE-" + crypto.randomUUID(),
+    incidentId: request.incidentId,
+    emergencyRequestId: request.id,
+    ambulanceId: ambulance.id,
+    hospitalId: handover.hospitalId,
+    handoverId: handover.id,
+    completedBy,
+    completedAt: timestamp,
+    notes: input.notes?.trim() || "",
+    isSimulation: true,
+    officiallyVerified: false,
+  };
+
+  request.status = S.COMPLETED;
+  request.completedAt = timestamp;
+  request.updatedAt = timestamp;
+
+  request.timeline.push({
+    status: S.COMPLETED,
+    timestamp,
+    ambulanceId: ambulance.id,
+    completedBy,
+    source: "emergency_completion_demo",
+    isSimulation: true,
+  });
+
+  ambulance.status = "Available";
+
+  ambulance.completedTrips =
+    (ambulance.completedTrips || 0) + 1;
+
+  return structuredClone(request);
+}
+
+export function getCompletedEmergencies() {
+  return structuredClone(
+    requests.filter(
+      request => request.status === S.COMPLETED
+    )
+  );
 }

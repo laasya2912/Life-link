@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import {
@@ -20,6 +19,9 @@ import NearbyHospitals
 import HospitalDashboard
   from "./pages/HospitalDashboard.jsx";
 
+import DispatcherDashboard
+  from "./pages/DispatcherDashboard.jsx";
+
 const tabs = [
   {
     id: "ambulance",
@@ -35,6 +37,11 @@ const tabs = [
     id: "discovery",
     label: "Nearby Hospitals",
     Icon: MapPin,
+  },
+  {
+    id: "dispatcher",
+    label: "Emergency Control Room",
+    Icon: Radio,
   },
 ];
 
@@ -70,6 +77,7 @@ export default function OperationsApp() {
           {tabs.map(({ id, label, Icon }) => (
 
             <button
+              type="button"
               key={id}
               className={
                 activeTab === id
@@ -106,6 +114,12 @@ export default function OperationsApp() {
       {activeTab === "discovery" && (
         <div className="eo-container">
           <NearbyHospitals />
+        </div>
+      )}
+
+      {activeTab === "dispatcher" && (
+        <div className="eo-container">
+          <DispatcherDashboard />
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import HospitalHandoverConfirmation from "./HospitalHandoverConfirmation.jsx";
 
 import {
   Bell,
@@ -182,6 +183,12 @@ export default function HospitalIncomingRequests({
               request={request}
               hospital={hospital}
             />
+
+            <HospitalHandoverConfirmation
+              request={request}
+              hospital={hospital}
+            />
+
 
           </article>
 

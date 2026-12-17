@@ -1,3 +1,6 @@
+import CompletedEmergencyHistory from "../components/CompletedEmergencyHistory.jsx";
+import EmergencyCompletion from "../components/EmergencyCompletion.jsx";
+import OperationsStatusSync from "../components/OperationsStatusSync.jsx";
 
 import HospitalTransportation from "../components/HospitalTransportation.jsx";import HospitalConfirmation from "../components/HospitalConfirmation.jsx";
 import HandoverReport from "../components/HandoverReport.jsx";
@@ -624,6 +627,17 @@ export default function AmbulanceDashboard() {
   key={`transport-${active.id}`}
   emergency={active}
 />
+              <OperationsStatusSync
+                emergency={active}
+                onRefresh={refresh}
+              />
+
+              <EmergencyCompletion
+                key={active.id}
+                emergency={active}
+                onCompleted={refresh}
+              />
+
               <EmergencyWorkflow
                 key={active.id}
                 emergency={active}
@@ -791,7 +805,8 @@ export default function AmbulanceDashboard() {
 
         </section>
 
-      </main>
+      <CompletedEmergencyHistory />
+</main>
 
       <footer className="eo-footer">
 
